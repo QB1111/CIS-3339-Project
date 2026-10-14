@@ -194,121 +194,119 @@
   </main>
 </template>
 
-<script>
-//import vuelidate functionalities
+<script setup>
+// Sprint 2 migration: Options API -> Composition API (<script setup>)
+// - setup() returning useVuelidate() + store -> top-level calls
+// - data() -> reactive() for event; ref() for arrays and hoverId
+// - validations() -> standalone `rules` object (validDate kept as custom rule)
+// - mounted() -> onMounted(); methods -> plain functions
+// - this.$route.params.id -> route.params.id; this.$router -> useRouter()
+import { reactive, ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import useVuelidate from '@vuelidate/core'
 import { required } from '@vuelidate/validators'
-import { useLoggedInUserStore } from "../store/loggedInUser";
+import { useLoggedInUserStore } from '../store/loggedInUser'
 import { getEventById, getEventAttendees, getServices, updateEvent, deleteEvent } from '../api/api'
 import { useToast } from 'vue-toastification'
 
-//Notifications
+const route = useRoute()
+const router = useRouter()
+const user = useLoggedInUserStore()
 const toast = useToast()
 
-export default {
-  data() {
-    return {
-      //variable to hold clients for selected event
-      clients: [],
-      //variable to hold services for selected event
-      services: [],
-      //variable to hold event information
-      event: {
-        name: null,
-        description: null,
-        date: null,
-        address: {
-          line1: null,
-          line2: null,
-          city: null,
-          county: null,
-          zip: null
-        },
-        attendees: [],
-        services: []
-      },
-      // variable stores the ID of the row that the mouse is currently hovering over (to highlight the row red)
-      hoverId: null,
-    }
+// was: data()
+// variable to hold clients for selected event
+const clients = ref([])
+// variable to hold services for selected event
+const services = ref([])
+// variable to hold event information
+const event = reactive({
+  name: null,
+  description: null,
+  date: null,
+  address: {
+    line1: null,
+    line2: null,
+    city: null,
+    county: null,
+    zip: null
   },
-  setup() {
-    // register Vuelidate and loggedIn store
-    const v$ = useVuelidate();
-    const user = useLoggedInUserStore();
-    return { v$, user };
-  },
-  validations() {
-    // validations
-    const validDate = (value) => {
-      const date = new Date(value)
-      return !isNaN(date)
+  attendees: [],
+  services: []
+})
+// variable stores the ID of the row that the mouse is currently hovering over
+const hoverId = ref(null)
+
+// was: validations()
+const validDate = (value) => {
+  const date = new Date(value)
+  return !isNaN(date)
+}
+
+const rules = {
+  event: {
+    name: { required },
+    date: {
+      required,
+      validDate
     }
-
-    return {
-      event: {
-        name: { required },
-        date: {
-          required,
-          validDate
-        },
-      }
-    }
-  },
-  async mounted() {
-    // when component is mounted, data is loaded
-    try {
-      const [eventResponse, clientsResponse, servicesResponse] = await Promise.all([
-        getEventById(this.$route.params.id),
-        getEventAttendees(this.$route.params.id),
-        getServices(),
-      ]);
-
-      eventResponse.date = new Date(eventResponse.date).toISOString().substring(0, 10);
-
-      this.event = eventResponse;
-      this.clients = clientsResponse;
-      this.services = servicesResponse;
-     // this.inactiveServices = servicesResponse.filter(item => item.status === "Inactive")
-
-    } catch (error) {
-      toast.error('error loading data', error)
-    }
-  },
-  methods: {
-    // method called when user attempts to update the event -> asks for confirmation
-    async submitEventUpdate() {
-      // Trigger validation
-      this.v$.$validate();
-
-      if (this.v$.$error) {
-        // Form is invalid, do not proceed
-        return;
-      }
-
-      try {
-        const response = await updateEvent(this.$route.params.id, this.event);
-        toast.success(response)
-        this.$router.push('/findevents')
-      } catch (error) {
-        toast.error('error updating event', error)
-      }
-    },
-
-    // method to make the API call to delete the event - can only be deleted if no attendees are in event
-    async submitDeleteEvent() {
-      try {
-        if (this.event.attendees != 0)
-        {
-          toast.info('Event can not be deleted since it has attendees.')
-          return
-        }
-        const response = await deleteEvent(this.$route.params.id);
-        toast.success(response)
-        this.$router.push('/findevents')
-      } catch (error) {
-        toast.error(error)
-      }
-    },
   }
 }
+
+// was: setup() { const v$ = useVuelidate(); return { v$, user } }
+const v$ = useVuelidate(rules, { event })
+
+// was: methods.submitEventUpdate()
+async function submitEventUpdate() {
+  // Trigger validation
+  const result = await v$.value.$validate()
+  if (!result) {
+    // Form is invalid, do not proceed
+    return
+  }
+
+  try {
+    const response = await updateEvent(route.params.id, event)
+    toast.success(response)
+    router.push('/findevents')
+  } catch (error) {
+    toast.error('error updating event', error)
+  }
+}
+
+// was: methods.submitDeleteEvent()
+async function submitDeleteEvent() {
+  try {
+    if (event.attendees.length !== 0) {
+      toast.info('Event can not be deleted since it has attendees.')
+      return
+    }
+    const response = await deleteEvent(route.params.id)
+    toast.success(response)
+    router.push('/findevents')
+  } catch (error) {
+    toast.error(error)
+  }
+}
+
+// was: mounted()
+onMounted(async () => {
+  // when component is mounted, data is loaded
+  try {
+    const [eventResponse, clientsResponse, servicesResponse] = await Promise.all([
+      getEventById(route.params.id),
+      getEventAttendees(route.params.id),
+      getServices()
+    ])
+
+    // normalize date for the <input type="date"> field
+    eventResponse.date = new Date(eventResponse.date).toISOString().substring(0, 10)
+
+    Object.assign(event, eventResponse)
+    clients.value = clientsResponse
+    services.value = servicesResponse
+  } catch (error) {
+    toast.error('error loading data', error)
+  }
+})
 </script>
