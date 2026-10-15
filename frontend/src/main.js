@@ -3,26 +3,34 @@ import router from "./router";
 import App from "./App.vue";
 import "./index.css";
 import Toast from "vue-toastification";
-// Import the CSS or use your own!
 import "vue-toastification/dist/index.css";
-//state management library
 import { createPinia } from 'pinia'
+// F1 导入apiClient
+import { apiClient } from './api/api'
 
 const app = createApp(App);
-
-//create a pinia root store
 const pinia = createPinia();
-//pinia should be able to use router - has to be setup as plugin
 pinia.use(({ store }) => {
   store.$router = markRaw(router)
 });
-
-//add pinia object to our instance
 app.use(pinia)
 app.use(router);
+
+// ========= F1新增：APP启动恢复登录会话 =========
+import { useLoggedInUserStore } from './store/loggedInUser'
+const authStore = useLoggedInUserStore()
+const restoreOk = authStore.restoreSession()
+// 如果恢复成功，同步恢复axios请求头
+if(restoreOk) {
+  const savedToken = localStorage.getItem("authToken")
+  if(savedToken) {
+    apiClient.defaults.headers.common["Authorization"] = `Bearer ${savedToken}`
+  }
+}
 
 const options = {
   position: 'bottom-right'
 };
 app.use(Toast, options);
 app.mount("#app");
+
