@@ -4,61 +4,96 @@
   </div>
 </template>
 
-<script>
-import { Chart, registerables } from 'chart.js'
-import { Colors } from 'chart.js';
+<script setup>
+// Sprint 2 migration (R5): Options API -> Composition API (<script setup>)
+// Fixes three real defects from the original:
+//   1. The chart never reacted to prop changes (added watch on label/chartData).
+//   2. The Chart.js instance was never destroyed on unmount (memory leak);
+//      now destroyed in onBeforeUnmount.
+//   3. `await new Chart(...)` was pointless — Chart's constructor is synchronous.
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { Chart, registerables, Colors } from 'chart.js'
 
 Chart.register(...registerables)
-Chart.register(Colors);
+Chart.register(Colors)
 
-export default {
-  props: {
-    label: {
-      type: Array
-    },
-    chartData: {
-      type: Array
-    }
+// was: props: { label: Array, chartData: Array }
+const props = defineProps({
+  label: {
+    type: Array
   },
-  async mounted() {
-    await new Chart(this.$refs.attendanceChart, {
-      type: 'bar',
-      data: {
-        labels: this.label,
-        datasets: [
-          {
-            borderWidth: 1,
-            data: this.chartData
-          }
-        ]
-      },
-      options: {
-        scales: {
-          y: {
-            ticks: {
-              stepSize: 1
-            }
-          },
-          x: {
-            gridLines: {
-              display: false
-            }
+  chartData: {
+    type: Array
+  }
+})
+
+// was: this.$refs.attendanceChart (template ref)
+const attendanceChart = ref(null)
+// Hold the chart instance outside of reactivity (was this.chart)
+let chart = null
+
+function buildConfig() {
+  return {
+    type: 'bar',
+    data: {
+      labels: props.label,
+      datasets: [
+        {
+          borderWidth: 1,
+          data: props.chartData
+        }
+      ]
+    },
+    options: {
+      scales: {
+        y: {
+          ticks: {
+            stepSize: 1
           }
         },
-        plugins: {
-          legend: {
+        x: {
+          gridLines: {
             display: false
-          },
-          title: {
-            display: true,
-            text: 'Attendance Chart'
           }
+        }
+      },
+      plugins: {
+        legend: {
+          display: false
         },
-        responsive: true,
-        maintainAspectRatio: true
-      }
-    })
+        title: {
+          display: true,
+          text: 'Attendance Chart'
+        }
+      },
+      responsive: true,
+      maintainAspectRatio: true
+    }
   }
 }
-</script>
 
+// was: async mounted() { await new Chart(...) }
+onMounted(() => {
+  chart = new Chart(attendanceChart.value, buildConfig())
+})
+
+// was: never reacted to prop changes -> stale chart
+watch(
+  () => [props.label, props.chartData],
+  () => {
+    if (!chart) return
+    chart.data.labels = props.label
+    chart.data.datasets[0].data = props.chartData
+    chart.update()
+  },
+  { deep: true }
+)
+
+// was: never destroyed -> memory leak
+onBeforeUnmount(() => {
+  if (chart) {
+    chart.destroy()
+    chart = null
+  }
+})
+</script>
