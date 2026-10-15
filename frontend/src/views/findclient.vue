@@ -59,16 +59,31 @@
         </div>
       </div>
     </div>
-
     <hr class="mt-10 mb-10" />
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
       <div class="ml-10">
         <h2 class="text-2xl font-bold">List of Clients</h2>
         <h3 class="italic">Click table row to view client details</h3>
       </div>
-      <!--Table showing list of Clients-->
+      <!-- Table area -->
       <div class="flex flex-col col-span-2">
-        <table class="min-w-full shadow-md rounded">
+        <!-- R3 ADD: Loading state -->
+        <div v-if="loading" class="text-center py-10 text-gray-500">
+          Loading clients...
+        </div>
+        <!-- R3 ADD: Error state, add retry button calls execute() -->
+        <div v-else-if="error" class="text-center py-10 text-red-600">
+          {{ error }}
+          <br />
+          <button @click="execute" class="mt-2 border border-red-700 px-2 py-1 rounded">
+            Retry
+          </button>
+        </div>
+        <!-- R3 ADD: Empty result -->
+        <div v-else-if="!data || data.length === 0" class="text-center py-10 text-gray-500">
+          No clients / no search results found.
+        </div>
+        <table v-else class="min-w-full shadow-md rounded">
           <thead class="bg-gray-50 text-xl">
             <tr>
               <th class="p-4 text-left">Name</th>
@@ -77,7 +92,7 @@
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-300">
-            <tr @click="$router.push({ name: 'clientdetails', params: { id: client._id } })" v-for="client in clients"
+            <tr @click="$router.push({ name: 'clientdetails', params: { id: client._id } })" v-for="client in data"
               :key="client._id" class="cursor-pointer" :class="{ 'hoverRow': hoverId === client._id }"
               @mouseenter="hoverId = client._id" @mouseleave="hoverId = null">
               <td class="p-2 text-left">
@@ -96,76 +111,58 @@
 </template>
 
 <script setup>
-// Sprint 2 migration: Options API -> Composition API (<script setup>)
-// - data() -> ref()
-// - mounted() -> onMounted()
-// - methods.loadData() / methods.handleSubmitForm() -> plain functions
+// Sprint2 R3: refactor view to use shared useApi composable
+// Removed manual try/catch for api calls; loading/error/data managed by useApi
 import { ref, onMounted } from 'vue'
-import { getClients, searchClients } from '../api/api'
-import { useToast } from 'vue-toastification'
-
-const toast = useToast()
-
-// was: data()
-const clients = ref(null)
-// Parameters for search to occur
+import { useRouter } from 'vue-router'
+import { getClients, searchClients } from '@/api/api'
+import { useApi } from '@/composables/useApi'
+const router = useRouter()
+// search filter reactive state
 const searchBy = ref('')
 const firstName = ref('')
 const lastName = ref('')
 const phoneNumber = ref('')
-// variable stores the ID of the row that the mouse is currently hovering over
 const hoverId = ref(null)
 
-// was: methods.loadData()
-async function loadData() {
-  // Resets all the variables
+// R3 useApi: extract callback to mutable variable, switch between load all / search
+let apiCallback = () => getClients()
+const { data, loading, error, execute } = useApi(() => apiCallback())
+
+// clear filters & reload all clients (Clear Search button)
+function loadData() {
   searchBy.value = ''
   firstName.value = ''
   lastName.value = ''
   phoneNumber.value = ''
-
-  // get list of clients
-  try {
-    clients.value = await getClients()
-  } catch (error) {
-    toast.error(error)
-  }
+  apiCallback = () => getClients()
+  execute()
 }
 
-// was: methods.handleSubmitForm()
+// trigger search (Search button / enter key)
 async function handleSubmitForm() {
-  // if user searched by client name
+  let query
   if (searchBy.value === 'Client Name') {
-    if (firstName.value || lastName.value) {
-      try {
-        const query = {
-          searchBy: 'name',
-          firstName: firstName.value,
-          lastName: lastName.value
-        }
-        clients.value = await searchClients(query)
-      } catch (error) {
-        toast.error(error)
-      }
+    query = {
+      searchBy: 'name',
+      firstName: firstName.value,
+      lastName: lastName.value
     }
-    // if user searches by client phone number
   } else if (searchBy.value === 'Client Number') {
-    if (phoneNumber.value) {
-      try {
-        const query = {
-          searchBy: 'number',
-          phoneNumber: phoneNumber.value
-        }
-        clients.value = await searchClients(query)
-      } catch (error) {
-        toast.error(error)
-      }
+    query = {
+      searchBy: 'number',
+      phoneNumber: phoneNumber.value
     }
+  } else {
+    return
   }
+  // switch api function to search, reuse same loading/error/data
+  apiCallback = () => searchClients(query)
+  await execute()
 }
 
-// was: mounted()
+// initial load on component mount
 onMounted(() => {
-  loadData()
+  execute()
 })
 </script>
