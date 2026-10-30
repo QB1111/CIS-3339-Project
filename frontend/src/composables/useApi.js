@@ -19,11 +19,16 @@ export function useApi(apiCallback) {
       data.value = result
     } catch (err) {
       // store human‑readable error string
-      if (err?.message) {
-        error.value = err.message
-      } else {
-        error.value = "Unknown error occurred"
-      }
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        (typeof err === 'string' ? err : null) ||
+        'Unable to complete the request.'
+
+      error.value =
+        typeof message === 'string'
+          ? message
+          : 'Unable to complete the request.'
     } finally {
       loading.value = false
     }

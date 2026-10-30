@@ -1,4 +1,4 @@
-<!-- This viewt allows for the creation of a new service -->
+<!-- This view allows for the creation of a new service -->
 <template>
     <main>
         <!--Header-->
@@ -14,7 +14,7 @@
                     <h2 class="text-2xl font-bold">Service Details</h2>
                     <!-- Service Name input field -->
                     <div class="flex flex-col">
-                        <label class="block">
+                        <div class="block">
                             <span class="text-gray-700">Service Name</span>
                             <span style="color: #ff0000">*</span>
                             <input type="text"
@@ -24,7 +24,7 @@
                             <span v-if="v$.service.name.$error" class="text-red-500">
                                 Service Name is required
                             </span>
-                        </label>
+                        </div>
                     </div>
 
                     <!-- Description input field -->
@@ -66,8 +66,12 @@
                     <div></div>
                     <!-- Add Service submit button -->
                     <div class="flex justify-between mt-10 mr-20">
-                        <button class="bg-red-700 text-white rounded" type="submit">
-                            Add Service
+                        <button
+                            class="bg-red-700 text-white rounded px-4 py-2 disabled:opacity-50"
+                            type="submit"
+                            :disabled="isSubmitting"
+                        >
+                            {{ isSubmitting ? 'Adding Service...' : 'Add Service' }}
                         </button>
                     </div>
                 </div>
@@ -83,7 +87,7 @@
 //   (rules and state must now be passed explicitly; the Options API
 //    `validations()` hook no longer exists in <script setup>)
 // - methods -> plain functions; this.$router -> useRouter()
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import useVuelidate from '@vuelidate/core'
 import { required } from '@vuelidate/validators'
@@ -92,6 +96,7 @@ import { useToast } from 'vue-toastification'
 
 const router = useRouter()
 const toast = useToast()
+const isSubmitting = ref(false)
 
 // was: data() { return { service: { name, description, status } } }
 const service = reactive({
@@ -113,19 +118,45 @@ const v$ = useVuelidate(rules, { service })
 
 // was: methods.handleSubmitForm()
 async function handleSubmitForm() {
-  // Trigger validation
-  const result = await v$.value.$validate()
-  if (!result) {
-    // Form is invalid, do not proceed
+  // Prevent duplicate submissions
+  if (isSubmitting.value) return
+
+  // Validate the form
+  const isValid = await v$.value.$validate()
+
+  if (!isValid) {
     return
   }
 
+  // Disable the button while processing
+  isSubmitting.value = true
+
   try {
     const response = await createService(service)
-    toast.success(response)
-    router.push('/findservice')
+
+    toast.success(
+      typeof response === 'string'
+        ? response
+        : response?.message || 'Service created successfully!'
+    )
+
+    await router.push('/findservice')
+
   } catch (error) {
-    toast.error('Error creating new service:', error)
+    const message =
+      error?.response?.data?.message ||
+      error?.message ||
+      'Unable to create service.'
+
+    toast.error(
+      typeof message === 'string'
+        ? message
+        : 'Unable to create service.'
+    )
+
+  } finally {
+    // Re-enable the button after the request finishes
+    isSubmitting.value = false
   }
 }
 </script>

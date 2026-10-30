@@ -351,12 +351,12 @@ export const deleteService = async (id) => {
   }
 };
 
-// ========= F1: Axios响应拦截器 处理401未授权 =========
+// F1: Axios response interceptor to handle 401 Unauthorized errors
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     if (error?.response?.status === 401) {
-      // 动态导入pinia store，../向上回到src目录再进入store文件夹
+      // Dynamically import the Pinia store from the src/store directory
       const { useLoggedInUserStore } = await import('../store/loggedInUser');
       const store = useLoggedInUserStore();
       store.logout();

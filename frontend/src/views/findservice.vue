@@ -42,11 +42,11 @@
         <div></div>
         <!--Clear Search button-->
         <div class="mt-5 grid-cols-2">
-          <button class="mr-10 border border-red-700 bg-white text-red-700 rounded" @click="loadData" type="submit">
+          <button class="mr-10 border border-red-700 bg-white text-red-700 rounded" @click="loadData" type="button">
             Clear Search
           </button>
           <!--Search Service button-->
-          <button class="bg-red-700 text-white rounded" @click="handleSubmitForm" type="submit">
+          <button class="bg-red-700 text-white rounded" @click="handleSubmitForm" type="button">
             Search Service
           </button>
         </div>
@@ -107,10 +107,8 @@
 // Sprint2 R3: refactor view to use shared useApi composable
 // Removed manual try/catch for api calls; loading/error/data managed by useApi
 import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import { getServices, searchServices } from '@/api/api'
 import { useApi } from '@/composables/useApi'
-const router = useRouter()
 // search filter reactive state
 const searchBy = ref('')
 const serviceName = ref('')

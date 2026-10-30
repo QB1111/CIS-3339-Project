@@ -46,7 +46,7 @@ export const useLoggedInUserStore = defineStore({
       toast.info("You have been logged out!")
     },
 
-    // ====== 新增F1方法：从localStorage恢复会话 ======
+    // F1: Restore the user's login session from localStorage
     restoreSession() {
       const token = localStorage.getItem("authToken");
       if (!token) {
@@ -54,14 +54,14 @@ export const useLoggedInUserStore = defineStore({
       }
       try {
         const decoded = jwt_decode(token);
-        // 判断token是否已经过期
+        // Check if the token is expired
         const currentTime = Date.now() / 1000;
         if (decoded.exp < currentTime) {
-          // token过期，清理本地存储
+          // Token expired: clear localStorage and reset state
           logoutUser();
           return false;
         }
-        // token有效：恢复pinia状态
+        // Token is valid: restore the user's session
         this.$patch({
           isLoggedIn: true,
           name: decoded.name,
@@ -69,7 +69,7 @@ export const useLoggedInUserStore = defineStore({
         });
         return true;
       } catch(err) {
-        // token解析失败（被篡改），清理
+        // If the token is invalid, clear localStorage and reset state
         logoutUser();
         return false;
       }

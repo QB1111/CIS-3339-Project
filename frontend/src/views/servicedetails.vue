@@ -6,8 +6,27 @@
       Service Details
     </h1>
     <div class="px-10 py-20">
+      <!-- Loading indicator -->
+<div v-if="loading" class="text-center py-6 text-gray-500">
+  Loading service details...
+</div>
+
+<!-- Error message with retry option -->
+<div v-else-if="loadError" class="text-center py-6 text-red-600">
+  <p>{{ loadError }}</p>
+  <button
+    type="button"
+    @click="loadServiceDetails"
+    class="mt-3 border border-red-700 rounded px-4 py-2"
+  >
+    Retry
+  </button>
+</div>
         <!-- grid container -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
+<div
+  v-if="!loading && !loadError"
+  class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10"
+>
           <h2 class="text-2xl font-bold">Service Details</h2>
           <!-- Service Name input field -->
           <div class="flex flex-col">
@@ -34,7 +53,10 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
+        <div
+          v-if="!loading && !loadError"
+          class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10"
+        >
           <div></div>
           <!-- form field: update service description -->
           <div class="flex flex-col">
@@ -56,27 +78,32 @@
         </div>
 
         <!-- grid container -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
+        <div
+          v-if="!loading && !loadError"
+          class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10"
+>
           <div></div>
           <!-- Update Service button -->
           <div class="flex justify-between mt-10 mr-20">
             <div class="flex justify-between mt-10 mr-25">
-              <button @click="submitServiceUpdate" type="submit" class="bg-green-700 disabled:opacity-50 text-white rounded"
-                :disabled="user.role === 'viewer'">
+              <button @click="submitServiceUpdate" type="button" class="bg-green-700 disabled:opacity-50 text-white rounded"
+                :disabled="user.role === 'viewer' || isSubmitting"
+              >
                 Update Service
               </button>
             </div>
           </div>
           <!--Delete Service button-->
           <div class="flex justify-between mt-20 mr-20">
-            <button @click="submitDeleteService" type="submit" class="bg-red-700 disabled:opacity-50 text-white rounded"
-              :disabled="user.role === 'viewer'">
+            <button @click="submitDeleteService" type="button" class="bg-red-700 disabled:opacity-50 text-white rounded"
+              :disabled="user.role === 'viewer' || isSubmitting"
+            >
               Delete Service
             </button>
           </div>
           <!--Go back button-->
           <div class="flex justify-between mt-20 mr-20">
-            <button type="reset" class="border border-red-700 bg-white text-red-700 rounded" @click="router.back()">
+            <button type="button" class="border border-red-700 bg-white text-red-700 rounded" @click="router.back()">
               Go back
             </button>
           </div>
@@ -85,14 +112,25 @@
 
     <hr class="mt-10 mb-10" />
     <!-- Display Found Data -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
+    <div
+      v-if="!loading && !loadError"
+      class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10"
+    >
       <!--List of Events table-->
       <div class="ml-10">
         <h2 class="text-2xl font-bold">List of Events</h2>
         <h3 class="italic">Click table row to view event details</h3>
       </div>
       <div class="flex flex-col col-span-2">
-        <table class="min-w-full shadow-md rounded">
+        <p
+          v-if="!loading && !loadError && events.length === 0"
+          class="text-center py-6 text-gray-500">
+          No events associated with this service.
+        </p>
+        <table
+          v-if="!loading && !loadError && events.length > 0"
+          class="min-w-full shadow-md rounded"
+      >
           <thead class="bg-gray-50 text-xl">
             <tr>
               <th class="p-4 text-left">Event Name</th>
@@ -139,6 +177,18 @@ const router = useRouter()
 const user = useLoggedInUserStore()
 const toast = useToast()
 
+// Extract a readable error message from an API error
+function getErrorMessage(error) {
+  const message =
+    error?.response?.data?.message ||
+    error?.message ||
+    (typeof error === 'string' ? error : null)
+
+  return typeof message === 'string'
+    ? message
+    : 'An unexpected error occurred.'
+}
+
 // was: data()
 // variable to store service information
 const service = reactive({
@@ -150,6 +200,11 @@ const service = reactive({
 const events = ref([])
 // variable stores the ID of the row that the mouse is currently hovering over
 const hoverId = ref(null)
+
+// Track the loading and error states for service details
+const loading = ref(true)
+const loadError = ref(null)
+const isSubmitting = ref(false)
 
 // was: validations()
 const rules = {
@@ -163,40 +218,59 @@ const v$ = useVuelidate(rules, { service })
 
 // was: methods.submitServiceUpdate()
 async function submitServiceUpdate() {
-  // Trigger validation
+  if (isSubmitting.value || loading.value || loadError.value || user.role === 'viewer') return
+
   const result = await v$.value.$validate()
-  if (!result) {
-    // Form is invalid, do not proceed
-    return
-  }
+  if (!result) return
+
+  isSubmitting.value = true
 
   try {
     const response = await updateService(route.params.id, service)
-    toast.success(response)
-    router.push('/findservice')
+    toast.success(
+      typeof response === 'string'
+        ? response
+        : response?.message || 'Service updated successfully.'
+    )
+    await router.push('/findservice')
   } catch (error) {
-    toast.error('error updating service', error)
+    toast.error(`Error updating service: ${getErrorMessage(error)}`)
+  } finally {
+    isSubmitting.value = false
   }
 }
 
 // was: methods.submitDeleteService()
 async function submitDeleteService() {
+  if (isSubmitting.value || loading.value || loadError.value || user.role === 'viewer') return
+
+  if (events.value.length !== 0) {
+    toast.info('Service cannot be deleted because it is being used by events.')
+    return
+  }
+
+  isSubmitting.value = true
+
   try {
-    if (events.value.length !== 0) {
-      toast.info('Service can not be deleted since it is being used by events.')
-      return
-    }
     const response = await deleteService(route.params.id)
-    toast.success(response)
-    router.push('/findservice')
+    toast.success(
+      typeof response === 'string'
+        ? response
+        : response?.message || 'Service deleted successfully.'
+    )
+    await router.push('/findservice')
   } catch (error) {
-    toast.error(error)
+    toast.error(`Error deleting service: ${getErrorMessage(error)}`)
+  } finally {
+    isSubmitting.value = false
   }
 }
 
-// was: mounted()
-onMounted(async () => {
-  // when component is mounted, data is loaded
+// Load service details and associated events
+async function loadServiceDetails() {
+  loading.value = true
+  loadError.value = null
+
   try {
     const [serviceResponse, eventsResponse] = await Promise.all([
       getServiceById(route.params.id),
@@ -206,7 +280,13 @@ onMounted(async () => {
     Object.assign(service, serviceResponse)
     events.value = eventsResponse
   } catch (error) {
-    toast.error(error)
+    loadError.value = getErrorMessage(error)
+    toast.error(`Error loading service details: ${loadError.value}`)
+  } finally {
+    loading.value = false
   }
-})
+}
+
+// Load data when the component opens
+onMounted(loadServiceDetails)
 </script>

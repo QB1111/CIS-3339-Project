@@ -5,7 +5,7 @@ import "./index.css";
 import Toast from "vue-toastification";
 import "vue-toastification/dist/index.css";
 import { createPinia } from 'pinia'
-// F1 导入apiClient
+// F1: Import the Axios API client
 import { apiClient } from './api/api'
 
 const app = createApp(App);
@@ -16,7 +16,7 @@ pinia.use(({ store }) => {
 app.use(pinia)
 app.use(router);
 
-// ========= F1新增：APP启动恢复登录会话 =========
+// F1: Restore the user's login session from localStorage
 import { useLoggedInUserStore } from './store/loggedInUser'
 const authStore = useLoggedInUserStore()
 const restoreOk = authStore.restoreSession()
