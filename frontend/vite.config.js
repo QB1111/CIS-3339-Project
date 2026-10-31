@@ -5,6 +5,10 @@ const path = require('path')
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [vue()],
+  // Silences the Vue console warning about undefined compile-time feature flags
+  define: {
+    __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false'
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src')
