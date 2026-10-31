@@ -171,23 +171,12 @@ import { useLoggedInUserStore } from '../store/loggedInUser'
 import { getServiceById, getEventsByServiceId, updateService, deleteService } from '../api/api'
 import { useToast } from 'vue-toastification'
 import { formatDate } from '../utils/formatDate'
+import { getErrorMessage } from '../utils/getErrorMessage'
 
 const route = useRoute()
 const router = useRouter()
 const user = useLoggedInUserStore()
 const toast = useToast()
-
-// Extract a readable error message from an API error
-function getErrorMessage(error) {
-  const message =
-    error?.response?.data?.message ||
-    error?.message ||
-    (typeof error === 'string' ? error : null)
-
-  return typeof message === 'string'
-    ? message
-    : 'An unexpected error occurred.'
-}
 
 // was: data()
 // variable to store service information
