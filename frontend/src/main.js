@@ -20,7 +20,7 @@ app.use(router);
 import { useLoggedInUserStore } from './store/loggedInUser'
 const authStore = useLoggedInUserStore()
 const restoreOk = authStore.restoreSession()
-// 如果恢复成功，同步恢复axios请求头
+// If the session was successfully restored, set the Axios authorization header with the saved token
 if(restoreOk) {
   const savedToken = localStorage.getItem("authToken")
   if(savedToken) {

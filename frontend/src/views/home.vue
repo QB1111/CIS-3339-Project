@@ -30,7 +30,7 @@
               >
                 <td class="p-2 text-left">{{ event.name }}</td>
                 <td class="p-2 text-left">{{ formatDate(event.date) }}</td>
-                <td class="p-2 text-left">{{ event.attendees.length }}</td>
+                <td class="p-2 text-left">{{ event.attendees?.length ?? 0 }}</td>
               </tr>
             </tbody>
           </table>
