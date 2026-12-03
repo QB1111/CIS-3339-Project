@@ -1,42 +1,61 @@
-// This file contains all API endpoints for interacting with the "users" collection in the MongoDB database
 const express = require('express');
 const router = express.Router();
-// import bcrypt for comparing password to hashed password
 const bcrypt = require('bcrypt');
-// import JWT (JSON Web Token) to create a web token to the user after a successful login - allows user to make API calls
 const jwt = require('jsonwebtoken');
-
-// import users data model schema
 const { users } = require('../models/models');
 
-const org = process.env.ORG_ID;
+router.post('/login', async (req, res, next) => {
+  const { username, password } = req.body || {};
 
-// API endpoint to handle login
-router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
+  const invalidCredentials = {
+    error: 'Invalid username or password',
+    message: 'Invalid username or password'
+  };
 
-  if (typeof username !== "string" || typeof password !== "string") return res.status(400).json({ message: "Invalid credentials" });
+  if (
+    typeof username !== 'string' ||
+    typeof password !== 'string' ||
+    !username.trim() ||
+    !password
+  ) {
+    return res.status(400).json(invalidCredentials);
+  }
+
   try {
-    const user = await users.findOne({ username: username, org: org });
+    const user = await users.findOne({
+      username: username.trim(),
+      org: process.env.ORG_ID
+    });
+
     if (!user) {
-      return res.status(400).json({ message: 'Invalid username' });
+      return res.status(401).json(invalidCredentials);
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: 'Invalid username or password' });
+
+    if (
+      !isMatch ||
+      !user.org ||
+      !['editor', 'viewer'].includes(user.role)
+    ) {
+      return res.status(401).json(invalidCredentials);
     }
 
     const payload = {
       name: user.username,
-      role: user.role
+      role: user.role,
+      orgId: user.org.toString()
     };
 
-    // token expires in 30 days. This is not best security practice but still demonstrates how JWT work
-    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '30d' });
-    res.json({ token });
+    const token = jwt.sign(
+      payload,
+      process.env.JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    return res.json({ token });
   } catch (err) {
-    res.status(500).send('Server error');
+    return next(err);
   }
 });
 
