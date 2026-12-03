@@ -16,6 +16,12 @@ module.exports = function (req, res, next) {
   // if there is an "Authorization" header and the token is valid, then the token will be verified and decoded to contain the user's information, such as their username and role. The API call will then proceed.
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!['editor', 'viewer'].includes(decoded.role)) {
+      return res.status(403).json({ message: 'Access denied' });
+    }
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && decoded.role !== 'editor') {
+      return res.status(403).json({ message: 'Editor permission required' });
+    }
     req.user = decoded;
     next();
     // if the token is not valid, then the API call will not be made.

@@ -87,7 +87,7 @@
           <div class="flex justify-between mt-10 mr-20">
             <div class="flex justify-between mt-10 mr-25">
               <button @click="submitServiceUpdate" type="button" class="bg-green-700 disabled:opacity-50 text-white rounded"
-                :disabled="user.role === 'viewer' || isSubmitting"
+                :disabled="user.role !== 'editor' || isSubmitting"
               >
                 Update Service
               </button>
@@ -96,7 +96,7 @@
           <!--Delete Service button-->
           <div class="flex justify-between mt-20 mr-20">
             <button @click="submitDeleteService" type="button" class="bg-red-700 disabled:opacity-50 text-white rounded"
-              :disabled="user.role === 'viewer' || isSubmitting"
+              :disabled="user.role !== 'editor' || isSubmitting"
             >
               Delete Service
             </button>
@@ -207,7 +207,7 @@ const v$ = useVuelidate(rules, { service })
 
 // was: methods.submitServiceUpdate()
 async function submitServiceUpdate() {
-  if (isSubmitting.value || loading.value || loadError.value || user.role === 'viewer') return
+  if (isSubmitting.value || loading.value || loadError.value || user.role !== 'editor') return
 
   const result = await v$.value.$validate()
   if (!result) return
@@ -231,7 +231,7 @@ async function submitServiceUpdate() {
 
 // was: methods.submitDeleteService()
 async function submitDeleteService() {
-  if (isSubmitting.value || loading.value || loadError.value || user.role === 'viewer') return
+  if (isSubmitting.value || loading.value || loadError.value || user.role !== 'editor') return
 
   if (events.value.length !== 0) {
     toast.info('Service cannot be deleted because it is being used by events.')

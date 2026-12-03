@@ -5,6 +5,7 @@ import { useLoggedInUserStore } from '../store/loggedInUser'
 const routes = [
   {
     path: '/',
+    meta: { requiresAuth: true },
     component: () => import('../views/home.vue')
   },
   {
@@ -16,7 +17,7 @@ const routes = [
     path: '/clientform',
     name: 'clientform',
     // only authenticated users can create clients
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, requiresRole: 'editor' },
     component: () => import('../views/clientform.vue')
   },
   {
@@ -34,7 +35,7 @@ const routes = [
   {
     path: '/eventform',
     name: 'eventform',
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, requiresRole: 'editor' },
     component: () => import('../views/eventform.vue')
   },
   {
@@ -52,7 +53,7 @@ const routes = [
   {
     path: '/serviceform',
     name: 'serviceform',
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, requiresRole: 'editor' },
     component: () => import('../views/serviceform.vue')
   },
   {
@@ -83,6 +84,7 @@ router.beforeEach((to) => {
       query: { redirect: to.fullPath },
     }
   }
+  if (to.meta.requiresRole && store.role !== to.meta.requiresRole) return { path: "/" }
 })
 
 export default router

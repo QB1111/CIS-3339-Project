@@ -17,7 +17,7 @@ const org = process.env.ORG_ID;
 // API Endpoint to Get all clients
 router.get('/', authMiddleWare, async (req, res) => {
   try {
-    const cli = await clients.find({});
+    const cli = await clients.find({ orgs: org });
     res.json(cli);
   } catch (err) {
     res.status(500).send(err.message);
@@ -76,7 +76,7 @@ router.get('/search', authMiddleWare, (req, res, next) => {
       return res.status(400).send("invalid searchBy");
   }
 
-  dbQuery["$and"] = queryArray;
+  if (queryArray.length) dbQuery["$and"] = queryArray;
   clients.find(dbQuery, (error, data) => {
     if (error) {
       return next(error);
@@ -101,7 +101,7 @@ router.post('/', authMiddleWare, (req, res, next) => {
 
 // API endpoint to PUT update client
 router.put("/update/:id", authMiddleWare, (req, res, next) => {
-  clients.findByIdAndUpdate(req.params.id, req.body, (error, data) => {
+  clients.findOneAndUpdate({ _id: req.params.id, orgs: org }, { $set: Object.fromEntries(Object.entries(req.body).filter(([key]) => ["firstName", "middleName", "lastName", "email", "phoneNumber", "address"].includes(key))) }, { runValidators: true }, (error, data) => {
     if (error) {
       return next(error);
     } else {
@@ -127,7 +127,7 @@ router.delete("/:id", authMiddleWare, (req, res, next) => {
         } else {
           // only delete event if no client is not signed up for any event
           if (data.length === 0)
-            clients.findByIdAndDelete(req.params.id, (error, data) => {
+            clients.findOneAndDelete({ _id: req.params.id, orgs: org }, (error, data) => {
               if (error) {
                 return next(error);
               } else if (!data) {
@@ -145,11 +145,12 @@ router.delete("/:id", authMiddleWare, (req, res, next) => {
 });
 
 // GET clients by zip code for dashboard
-router.get('/byzip', (req, res, next) => {
+router.get('/byzip', authMiddleWare, (req, res, next) => {
   clients.aggregate(
     [
       {
         $match: {
+          orgs: new ObjectId(org),
           "address.zip": { $exists: true, $ne: "" }
         }
       },

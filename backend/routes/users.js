@@ -15,6 +15,7 @@ const org = process.env.ORG_ID;
 router.post('/login', async (req, res) => {
   const { username, password } = req.body;
 
+  if (typeof username !== "string" || typeof password !== "string") return res.status(400).json({ message: "Invalid credentials" });
   try {
     const user = await users.findOne({ username: username, org: org });
     if (!user) {
@@ -27,7 +28,7 @@ router.post('/login', async (req, res) => {
     }
 
     const payload = {
-      name: user.name,
+      name: user.username,
       role: user.role
     };
 

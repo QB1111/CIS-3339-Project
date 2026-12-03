@@ -92,9 +92,9 @@
                 {{ event.name }}
               </td>
               <td class="p-2 text-left">
-                {{ event.eventDate }}
+                {{ event.date ? event.date.slice(0, 10) : '' }}
               </td>
-              <td class="p-2 text-left">{{ event.location }}</td>
+              <td class="p-2 text-left">{{ event.address?.city || event.address?.line1 || '' }}</td>
             </tr>
           </tbody>
         </table>

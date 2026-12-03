@@ -17,7 +17,7 @@
             class="rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
             v-model="searchBy">
             <option value="Service Name">Service Name</option>
-            <option value="Service Type">Service Type</option>
+            <option value="Description">Description</option>
           </select>
         </div>
         <!--Input box for searching by Service Name-->
@@ -28,12 +28,12 @@
               v-model="serviceName" v-on:keyup.enter="handleSubmitForm" placeholder="Enter service name" />
           </label>
         </div>
-        <!--Input box for searching by Service Type-->
-        <div class="flex flex-col" v-if="searchBy === 'Service Type'">
+        <!--Input box for searching by Description-->
+        <div class="flex flex-col" v-if="searchBy === 'Description'">
           <label class="block">
             <input type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="serviceType" v-on:keyup.enter="handleSubmitForm" placeholder="Enter service type" />
+              v-model="serviceDescription" v-on:keyup.enter="handleSubmitForm" placeholder="Enter service description" />
           </label>
         </div>
       </div>
@@ -80,8 +80,8 @@
           <thead class="bg-gray-50 text-xl">
             <tr>
               <th class="p-4 text-left">Service Name</th>
-              <th class="p-4 text-left">Service Type</th>
-              <th class="p-4 text-left">Price</th>
+              <th class="p-4 text-left">Description</th>
+              <th class="p-4 text-left">Status</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-300">
@@ -92,9 +92,9 @@
                 {{ service.name }}
               </td>
               <td class="p-2 text-left">
-                {{ service.type }}
+                {{ service.description }}
               </td>
-              <td class="p-2 text-left">{{ service.price }}</td>
+              <td class="p-2 text-left">{{ service.status }}</td>
             </tr>
           </tbody>
         </table>
@@ -112,7 +112,7 @@ import { useApi } from '@/composables/useApi'
 // search filter reactive state
 const searchBy = ref('')
 const serviceName = ref('')
-const serviceType = ref('')
+const serviceDescription = ref('')
 const hoverId = ref(null)
 
 // R3 useApi: extract callback to mutable variable, switch between load all / search
@@ -123,7 +123,7 @@ const { data, loading, error, execute } = useApi(() => apiCallback())
 function loadData() {
   searchBy.value = ''
   serviceName.value = ''
-  serviceType.value = ''
+  serviceDescription.value = ''
   apiCallback = () => getServices()
   execute()
 }
@@ -136,10 +136,10 @@ async function handleSubmitForm() {
       searchBy: 'name',
       name: serviceName.value
     }
-  } else if (searchBy.value === 'Service Type') {
+  } else if (searchBy.value === 'Description') {
     query = {
-      searchBy: 'type',
-      type: serviceType.value
+      searchBy: 'description',
+      description: serviceDescription.value
     }
   } else {
     return

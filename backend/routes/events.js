@@ -90,7 +90,7 @@ router.get(
 
 // API endpoint to GET attendee details for an event
 router.get("/attendees/:id", authMiddleWare, (req, res, next) => {
-  events.findById(req.params.id, (error, event) => {
+  events.findOne({ _id: req.params.id, org: org }, (error, event) => {
     if (error) {
       return next(error);
     } else {
@@ -100,7 +100,7 @@ router.get("/attendees/:id", authMiddleWare, (req, res, next) => {
         const attendeeIds = event.attendees.map((attendee) =>
           attendee.toString()
         );
-        clients.find({ _id: { $in: attendeeIds } }, (error, clients) => {
+        clients.find({ _id: { $in: attendeeIds }, orgs: org }, (error, clients) => {
           if (error) {
             return next(error);
           } else {
@@ -142,11 +142,13 @@ router.post("/", authMiddleWare, (req, res, next) => {
 router.put("/update/:id", authMiddleWare, (req, res, next) => {
   events.findOneAndUpdate(
     { _id: req.params.id, org: org },
-    req.body,
+    { $set: Object.fromEntries(Object.entries(req.body).filter(([key]) => ["name", "services", "date", "address", "description"].includes(key))) },
+    { runValidators: true },
     (error, data) => {
       if (error) {
         return next(error);
       } else {
+        if (!data) return res.status(404).send("Event not found");
         res.status(200).send("Event updated successfully");
       }
     }
@@ -154,57 +156,22 @@ router.put("/update/:id", authMiddleWare, (req, res, next) => {
 });
 
 // API endpoint to PUT -> add attendee to event
-router.put("/register", authMiddleWare, (req, res, next) => {
-  events.find(
-    { _id: req.query.event, attendees: req.query.client, org: org },
-    (error, data) => {
-      if (error) {
-        return next(error);
-      } else {
-        // only add attendee if not yet signed up
-        if (!data.length) {
-          events.findByIdAndUpdate(
-            req.query.event,
-            { $push: { attendees: req.query.client } },
-            (error, data) => {
-              if (error) {
-                return next(error);
-              } else {
-                res.status(200).send("Client added to event");
-              }
-            }
-          );
-        } else {
-          res.status(400).send("Client already added to event");
-        }
-      }
-    }
-  );
+router.put("/register", authMiddleWare, async (req, res, next) => {
+  try {
+    const client = await clients.findOne({ _id: req.query.client, orgs: org });
+    if (!client) return res.status(404).send("Client not found");
+    const result = await events.updateOne({ _id: req.query.event, org, attendees: { $ne: client._id } }, { $addToSet: { attendees: client._id } });
+    if (!result.modifiedCount) return res.status(400).send("Event not found or client already registered");
+    res.status(200).send("Client added to event");
+  } catch (error) { next(error); }
 });
 
-// API endpoint to PUT -> remove attendee from event
-router.put("/deregister", authMiddleWare, (req, res, next) => {
-  events.findByIdAndUpdate(
-    req.query.event,
-    { $pull: { attendees: req.query.client } },
-    (error, data) => {
-      if (error) {
-        return next(error);
-      } else {
-        clients.findByIdAndUpdate(
-          req.query.client,
-          { $pull: { events: req.query.event } },
-          (error, data) => {
-            if (error) {
-              return next(error);
-            } else {
-              res.send("Client deregistered with event");
-            }
-          }
-        );
-      }
-    }
-  );
+router.put("/deregister", authMiddleWare, async (req, res, next) => {
+  try {
+    const result = await events.updateOne({ _id: req.query.event, org }, { $pull: { attendees: req.query.client } });
+    if (!result.matchedCount) return res.status(404).send("Event not found");
+    res.send("Client deregistered with event");
+  } catch (error) { next(error); }
 });
 
 // API endpoint to hard DELETE event by ID
@@ -237,7 +204,7 @@ router.delete("/:id", authMiddleWare, (req, res, next) => {
 });
 
 // GET event attendance for the past two months for dashboard
-router.get("/attendance", (req, res, next) => {
+router.get("/attendance", authMiddleWare, (req, res, next) => {
   const twoMonthsAgo = new Date();
   twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
   events

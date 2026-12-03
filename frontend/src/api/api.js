@@ -40,7 +40,7 @@ export async function loginUser(username, password) {
     setAuthHeader(token);
     return token;
   } catch (error) {
-    if (error.response.status === 400) {
+    if (error.response?.status === 400) {
       let errorString = getErrorMessageFromResponseBody(
         error.response.data.message
       );
@@ -193,7 +193,7 @@ export const deleteEvent = async (id) => {
     const response = await apiClient.delete(`/events/${id}`);
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to get events for last two month for dashboard
@@ -212,7 +212,7 @@ export const getClients = async () => {
     const response = await apiClient.get("/clients");
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to GET single client by ID
@@ -221,7 +221,7 @@ export const getClientById = async (id) => {
     const response = await apiClient.get(`/clients/id/${id}`);
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to GET entries based on search query
@@ -241,7 +241,7 @@ export const searchClients = async (query) => {
     });
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to POST new client
@@ -250,7 +250,7 @@ export const createClient = async (newClient) => {
     const response = await apiClient.post("/clients", newClient);
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to PUT update client
@@ -262,7 +262,7 @@ export const updateClient = async (id, updatedClient) => {
     );
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to delete client
@@ -271,7 +271,7 @@ export const deleteClientbyId = async (id) => {
     const response = await apiClient.delete(`/clients/${id}`);
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to get events for dashboard
@@ -280,7 +280,7 @@ export const getClientsByZipCode = async () => {
     const response = await apiClient.get("/clients/byzip");
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API calls related to services
@@ -290,7 +290,7 @@ export const getServices = async () => {
     const response = await apiClient.get("/services/");
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to GET single service by ID
@@ -299,7 +299,7 @@ export const getServiceById = async (id) => {
     const response = await apiClient.get(`/services/id/${id}`);
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to GET services based on search query
@@ -317,7 +317,7 @@ export const searchServices = async (query) => {
     });
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to POST new service
@@ -326,7 +326,7 @@ export const createService = async (newService) => {
     const response = await apiClient.post("/services", newService);
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to PUT update service
@@ -338,7 +338,7 @@ export const updateService = async (id, updatedService) => {
     );
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 // API call to DELETE service by ID
@@ -347,7 +347,7 @@ export const deleteService = async (id) => {
     const response = await apiClient.delete(`/services/${id}`);
     return response.data;
   } catch (error) {
-    throw error.response.data;
+    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
   }
 };
 

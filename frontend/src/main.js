@@ -14,7 +14,7 @@ pinia.use(({ store }) => {
   store.$router = markRaw(router)
 });
 app.use(pinia)
-app.use(router);
+
 
 // F1: Restore the user's login session from localStorage
 import { useLoggedInUserStore } from './store/loggedInUser'
@@ -32,5 +32,6 @@ const options = {
   position: 'bottom-right'
 };
 app.use(Toast, options);
+app.use(router);
 app.mount("#app");
 

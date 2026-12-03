@@ -65,7 +65,7 @@ router.get('/search', authMiddleWare, (req, res, next) => {
 // API endpoint to POST new service
 router.post('/', authMiddleWare, (req, res, next) => {
   const newService = req.body;
-  newService.org = [org];
+  newService.org = org;
   services.create(newService, (error, data) => {
     if (error) {
       return next(error);
@@ -77,7 +77,7 @@ router.post('/', authMiddleWare, (req, res, next) => {
 
 // API endpoint to PUT -> update service
 router.put('/update/:id', authMiddleWare, (req, res, next) => {
-  services.findByIdAndUpdate(req.params.id, req.body, (error, data) => {
+  services.findOneAndUpdate({ _id: req.params.id, org: org }, { $set: Object.fromEntries(Object.entries(req.body).filter(([key]) => ["name", "description", "status"].includes(key))) }, { runValidators: true }, (error, data) => {
     if (error) {
       return next(error);
     } else {
