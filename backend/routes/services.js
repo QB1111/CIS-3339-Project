@@ -1,127 +1,179 @@
-// This file contains API endpoints for interacting with the "services" collection of the MongoDB database
 const express = require('express');
 const router = express.Router();
 
-// import services schema
-const { services, events } = require('../models/models');
-
-// Middleware for authorization. For API calls that require authorization, this middleware checks if the header of API calls have a valid security token. If no security token or invalid security token, then the API call is not made.
 const { requireAuth, requireRole } = require('../auth/authMiddleWare');
 const { withOrg } = require('../utils/withOrg');
+const { ApiError } = require('../utils/apiError');
+const { services, events } = require('../models/models');
 
-// org id from environment
-
-
-// API endpoint to all services for org
-router.get('/', requireAuth, (req, res, next) => {
-  services
-    .find(withOrg({}, req), (error, data) => {
-      if (error) {
-        return next(error);
-      } else {
-        res.json(data);
-      }
-    })
-    .sort({ updatedAt: -1 });
-});
-
-// API endpoint to GET single service by ID
-router.get('/id/:id', requireAuth, (req, res, next) => {
-  services.findOne(withOrg({ _id: req.params.id }, req), (error, data) => {
-    if (error) {
-      return next(error);
-    } else if (!data) {
-      res.status(400).send('Service not found');
-    } else {
-      res.json(data);
-    }
-  });
-});
-
-// API endpoint to GET entries based on search query
-router.get('/search', requireAuth, (req, res, next) => {
-  const dbQuery = withOrg({}, req);
-  switch (req.query.searchBy) {
-    case 'name':
-      dbQuery.name = { $regex: `${req.query.name}`, $options: "i" };
-      break;
-    case 'description':
-      dbQuery.description = {
-        $regex: `${req.query.description}`,
-        $options: "i",
-      };
-      break;
-    default:
-      return res.status(400).send('invalid searchBy');
+function validateId(id) {
+  if (typeof id !== 'string' || !/^[a-fA-F0-9]{24}$/.test(id)) {
+    throw new ApiError(400, 'Invalid service ID');
   }
-  services.find(dbQuery, (error, data) => {
-    if (error) {
-      return next(error);
-    } else {
-      res.json(data);
-    }
-  });
+}
+
+function escapeSearch(value) {
+  if (typeof value !== 'string' || value.length > 200) {
+    throw new ApiError(400, 'Invalid search value');
+  }
+
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getServiceFields(body) {
+  const allowedFields = [
+    'name',
+    'description',
+    'status'
+  ];
+
+  return Object.fromEntries(
+    Object.entries(body || {}).filter(
+      ([key]) => allowedFields.includes(key)
+    )
+  );
+}
+
+// Get all services for the authenticated organization.
+router.get('/', requireAuth, async (req, res, next) => {
+  try {
+    const data = await services.find(
+      withOrg({}, req)
+    ).sort({ _id: -1 });
+
+    return res.json(data);
+  } catch (error) {
+    return next(error);
+  }
 });
 
-// API endpoint to POST new service
-router.post('/', requireAuth, requireRole('editor'), (req, res, next) => {
-  const newService = Object.fromEntries(Object.entries(req.body || {}).filter(([key]) => ["name", "description", "status"].includes(key)));
-  newService.org = req.user.orgId;
-  services.create(newService, (error, data) => {
-    if (error) {
-      return next(error);
-    } else {
-      return res.status(200).send('New service created successfully');
+// Get one service by ID.
+router.get('/id/:id', requireAuth, async (req, res, next) => {
+  try {
+    validateId(req.params.id);
+
+    const service = await services.findOne(
+      withOrg({ _id: req.params.id }, req)
+    );
+
+    if (!service) {
+      throw new ApiError(404, 'Service not found');
     }
-  });
+
+    return res.json(service);
+  } catch (error) {
+    return next(error);
+  }
 });
 
-// API endpoint to PUT -> update service
-router.put('/update/:id', requireAuth, requireRole('editor'), (req, res, next) => {
-  services.findOneAndUpdate(withOrg({ _id: req.params.id }, req), { $set: Object.fromEntries(Object.entries(req.body).filter(([key]) => ["name", "description", "status"].includes(key))) }, { runValidators: true }, (error, data) => {
-    if (error) {
-      return next(error);
-    } else {
-      if (!data)
-        res.status(400).send("Service not found.")
-      else
-        res.status(201).send('Service updated successfully');
+// Search services by name or description.
+router.get('/search', requireAuth, async (req, res, next) => {
+  try {
+    const filter = withOrg({}, req);
+
+    switch (req.query.searchBy) {
+      case 'name':
+        filter.name = {
+          $regex: escapeSearch(req.query.name ?? ''),
+          $options: 'i'
+        };
+        break;
+
+      case 'description':
+        filter.description = {
+          $regex: escapeSearch(req.query.description ?? ''),
+          $options: 'i'
+        };
+        break;
+
+      default:
+        throw new ApiError(400, 'Invalid searchBy');
     }
-  });
+
+    const data = await services.find(filter).sort({ _id: -1 });
+
+    return res.json(data);
+  } catch (error) {
+    return next(error);
+  }
 });
 
-// API endpoint to hard DELETE event by ID
+// Create a service for the authenticated organization.
+router.post('/', requireAuth, requireRole('editor'), async (req, res, next) => {
+  try {
+    const newService = getServiceFields(req.body);
+
+    newService.org = req.user.orgId;
+
+    await services.create(newService);
+
+    return res.status(200).send('New service created successfully');
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Update an existing service.
+router.put('/update/:id', requireAuth, requireRole('editor'), async (req, res, next) => {
+  try {
+    validateId(req.params.id);
+
+    const updates = getServiceFields(req.body);
+
+    if (Object.keys(updates).length === 0) {
+      throw new ApiError(400, 'No valid service fields provided');
+    }
+
+    const updated = await services.findOneAndUpdate(
+      withOrg({ _id: req.params.id }, req),
+      { $set: updates },
+      { runValidators: true, new: true }
+    );
+
+    if (!updated) {
+      throw new ApiError(404, 'Service not found');
+    }
+
+    return res.status(201).send('Service updated successfully');
+  } catch (error) {
+    return next(error);
+  }
+});
+
+// Delete a service only when no event is using it.
 router.delete('/:id', requireAuth, requireRole('editor'), async (req, res, next) => {
-  // only delete service if no events are using that service
-  const serviceEvents = await events.find(withOrg({ services: req.params.id }, req))
+  try {
+    validateId(req.params.id);
 
-  if (serviceEvents.length !== 0) {
-    res
-        .status(400)
-        .send('Service can not be deleted since it is being used by events.');
-    return;
-  }
+    const filter = withOrg({ _id: req.params.id }, req);
 
-  services.findOne(withOrg({ _id: req.params.id }, req), (error, data) => {
-    if (error) {
-      return next(error);
-    } else if (!data) {
-      res.status(400).send('Service not found');
-    } else {
-      services.findOneAndDelete(
-        withOrg({ _id: req.params.id }, req),
-        (error, data) => {
-          if (error) {
-            return next(error);
-          } else if (!data) {
-            res.status(400).send('Service not found');
-          } else {
-            res.status(200).send('Service deleted successfully');
-          }
-        }
+    const service = await services.findOne(filter);
+
+    if (!service) {
+      throw new ApiError(404, 'Service not found');
+    }
+
+    const linkedEvent = await events.exists(
+      withOrg({ services: service._id }, req)
+    );
+
+    if (linkedEvent) {
+      throw new ApiError(
+        400,
+        'Service cannot be deleted because it is being used by events'
       );
     }
-  });
+
+    const deleted = await services.findOneAndDelete(filter);
+
+    if (!deleted) {
+      throw new ApiError(404, 'Service not found');
+    }
+
+    return res.status(200).send('Service deleted successfully');
+  } catch (error) {
+    return next(error);
+  }
 });
 
 module.exports = router;

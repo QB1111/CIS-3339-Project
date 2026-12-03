@@ -1,61 +1,59 @@
-// This is the main file for the backend
-
-// import functionalities
 const express = require('express');
 const mongoose = require('mongoose');
 const morgan = require('morgan');
-
 const cors = require('cors');
-// allow using a .env file
-require('dotenv').config(); //require the dotenv
 
-// creates a new instance of express application
+require('dotenv').config();
+
+const { ApiError, errorHandler } = require('./utils/apiError');
+
 const app = express();
+const PORT = process.env.PORT || 3000;
 
-// add cors header to the server
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:5173'
   })
 );
 
-// suppress mongoose warning to prepare for new version
 mongoose.set('strictQuery', false);
 
-// sets up mongoose for the mongoDB connection
 mongoose
   .connect(process.env.MONGO_URL)
   .then(() => {
     console.log('Database connection Success!');
   })
-  .catch((err) => {
-    console.error('Mongo Connection Error', err);
+  .catch(() => {
+    console.error('MongoDB connection failed');
   });
 
-// declare port number for the api
-const PORT = process.env.PORT || 3000;
-
-// setup and access request body
 app.use(express.json());
 app.use(morgan('dev'));
 
-// setup middle ware for routes
+// Public health check for deployment verification.
+app.get('/health', (req, res) => {
+  const connected = mongoose.connection.readyState === 1;
+
+  res.status(connected ? 200 : 503).json({
+    status: connected ? 'ok' : 'unavailable',
+    db: connected ? 'connected' : 'disconnected'
+  });
+});
+
 app.use('/clients', require('./routes/clients'));
 app.use('/events', require('./routes/events'));
 app.use('/org', require('./routes/org'));
 app.use('/services', require('./routes/services'));
 app.use('/users', require('./routes/users'));
 
-app.listen(PORT, () => {
-  console.log(`Server listening on port ${PORT}`);
+// Handle unknown API routes.
+app.use((req, res, next) => {
+  next(new ApiError(404, 'Route not found'));
 });
 
-// error handler
-app.use(function (err, req, res, next) {
-  // logs error and error code to console
-  console.error(err.message, req);
-  if (!err.statusCode) {
-    err.statusCode = 500;
-  }
-  res.status(err.statusCode).send(err.message);
+// Centralized error handling must follow all routes.
+app.use(errorHandler);
+
+app.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
 });

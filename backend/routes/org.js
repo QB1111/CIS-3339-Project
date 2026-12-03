@@ -1,22 +1,24 @@
-// This file contains API endpoints for interacting with "org" collection in MongoDB database
 const express = require('express');
 const router = express.Router();
-require('dotenv').config();
 
-// importing data model schemas
 const { orgs } = require('../models/models');
+const { ApiError } = require('../utils/apiError');
 
-// API endpoint to get org - will use the environment variable as a "configuration" for the organization of the backend instance
-router.get('/', (req, res, next) => {
-  orgs.findOne({ _id: process.env.ORG_ID }, (error, data) => {
-    if (error) {
-      return next(error);
-    } else if (!data) {
-      res.status(400).send('Organization not found');
-    } else {
-      res.json(data.name);
+// Public organization name used by the login page.
+router.get('/', async (req, res, next) => {
+  try {
+    const organization = await orgs.findOne({
+      _id: process.env.ORG_ID
+    }).select('name');
+
+    if (!organization) {
+      throw new ApiError(404, 'Organization not found');
     }
-  });
+
+    return res.json(organization.name);
+  } catch (error) {
+    return next(error);
+  }
 });
 
 module.exports = router;

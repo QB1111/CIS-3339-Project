@@ -2,33 +2,32 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+
 const { users } = require('../models/models');
+const { ApiError } = require('../utils/apiError');
 
 router.post('/login', async (req, res, next) => {
-  const { username, password } = req.body || {};
-
-  const invalidCredentials = {
-    error: 'Invalid username or password',
-    message: 'Invalid username or password'
-  };
-
-  if (
-    typeof username !== 'string' ||
-    typeof password !== 'string' ||
-    !username.trim() ||
-    !password
-  ) {
-    return res.status(400).json(invalidCredentials);
-  }
-
   try {
+    const { username, password } = req.body || {};
+
+    const invalidMessage = 'Invalid username or password';
+
+    if (
+      typeof username !== 'string' ||
+      typeof password !== 'string' ||
+      !username.trim() ||
+      !password
+    ) {
+      throw new ApiError(400, invalidMessage);
+    }
+
     const user = await users.findOne({
       username: username.trim(),
       org: process.env.ORG_ID
     });
 
     if (!user) {
-      return res.status(401).json(invalidCredentials);
+      throw new ApiError(401, invalidMessage);
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
@@ -38,7 +37,7 @@ router.post('/login', async (req, res, next) => {
       !user.org ||
       !['editor', 'viewer'].includes(user.role)
     ) {
-      return res.status(401).json(invalidCredentials);
+      throw new ApiError(401, invalidMessage);
     }
 
     const payload = {
@@ -50,12 +49,12 @@ router.post('/login', async (req, res, next) => {
     const token = jwt.sign(
       payload,
       process.env.JWT_SECRET,
-      { expiresIn: '30d' }
+      { expiresIn: '30d', algorithm: 'HS256' }
     );
 
     return res.json({ token });
-  } catch (err) {
-    return next(err);
+  } catch (error) {
+    return next(error);
   }
 });
 

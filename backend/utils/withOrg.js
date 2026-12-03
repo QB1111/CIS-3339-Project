@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
+const { ApiError } = require('./apiError');
 
-// Scope database queries to the authenticated user's organization.
 function withOrg(filter, req, field = 'org') {
   const orgId = req.user && req.user.orgId;
 
@@ -8,9 +8,7 @@ function withOrg(filter, req, field = 'org') {
     typeof orgId !== 'string' ||
     !/^[a-fA-F0-9]{24}$/.test(orgId)
   ) {
-    const error = new Error('Invalid organization');
-    error.statusCode = 401;
-    throw error;
+    throw new ApiError(401, 'Invalid organization');
   }
 
   if (!['org', 'orgs'].includes(field)) {
