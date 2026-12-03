@@ -1,4 +1,4 @@
-﻿# Data Platform - Sprint 3
+# Data Platform - Sprint 3
 
 ## Project Overview
 
@@ -129,3 +129,90 @@ The current dependencies have known npm audit warnings.
 Major dependency upgrades were deferred to maintain compatibility
 with the course project. This application is intended for local
 course demonstration, not public production deployment.
+
+## Database Initialization (D1)
+
+The backend includes an idempotent database initialization script.
+It prepares the configured MongoDB database for local deployment
+and course grading without deleting existing records.
+
+### Required Environment Variables
+
+Configure backend/.env using backend/.env.example as a reference.
+
+| Variable | Purpose |
+| --- | --- |
+| MONGO_URL | MongoDB connection string |
+| PORT | Backend port, normally 3000 |
+| ORG_ID | Organization MongoDB ObjectId |
+| JWT_SECRET | JWT signing secret |
+| CORS_ORIGIN | Allowed frontend origin |
+| SEED_EDITOR_USERNAME | admin |
+| SEED_EDITOR_PASSWORD | admin |
+| SEED_VIEWER_USERNAME | user |
+| SEED_VIEWER_PASSWORD | user |
+
+Keep the real .env file private. Do not commit database credentials
+or JWT secrets to GitHub.
+
+The demonstration credentials are intended only for this
+course project and should not be used in production.
+
+### Initialize the Database
+
+Run the following commands from the repository root:
+
+    cd backend
+    npm ci
+    npm run db:init
+    npm start
+
+Verify the target database before running initialization.
+
+The initialization script performs the following operations:
+
+- Validates required environment variables.
+- Creates the organization matching ORG_ID if needed.
+- Creates editor and viewer accounts with bcrypt password hashes.
+- Ensures the demonstration accounts have the configured roles and passwords.
+- Creates five sample clients, three services, and three events.
+- Creates four sample event registrations.
+- Creates seven database indexes.
+- Uses deterministic record IDs and $addToSet to prevent duplicates.
+- Preserves existing business records without deleting them.
+- Prints a summary and returns a nonzero exit code on failure.
+
+### Database Initialization Test Results
+
+The script was tested using a separate empty MongoDB Atlas
+database named cis3339_sprint3_seed_test.
+
+| Verification | Result |
+| --- | --- |
+| First initialization | 18 items created |
+| Second initialization | 0 created, 18 existing |
+| Existing record comparison | All record hashes unchanged |
+| Records deleted | 0 |
+| Account, relationship and index verification | 27/27 passed |
+| Invalid configuration tests | 10/10 passed |
+| Isolated backend HTTP integration tests | 23/23 passed |
+
+The 18 initialized items consist of 14 database documents
+and four event registration relationships.
+
+HTTP integration tests verified both demonstration accounts,
+organization-scoped data access, viewer mutation restrictions,
+health status, and dashboard API responses.
+
+The temporary test backend used port 3001 and was stopped
+after testing. The original backend configuration was preserved.
+
+### Troubleshooting
+
+- Connection failure: verify the MongoDB connection string,
+  Atlas network access, and database permissions.
+- Invalid configuration: check all required environment variables.
+- Duplicate account or index conflict: review existing records.
+  The script does not automatically delete duplicates.
+- Authentication failure: verify the configured seed credentials
+  and initialize the intended demonstration database.
