@@ -1,22 +1,102 @@
 # Data Platform Frontend
 
-This project uses [VueJS 3](https://vuejs.org/) with [Vite](https://vitejs.dev/) and [TailwindCSS](https://tailwindcss.com/).
-For form validation [Vuelidate](https://vuelidate-next.netlify.app/) is used.
+This project uses Vue 3, Vite, TailwindCSS,
+Vuelidate, and Pinia.
 
-State management is done via [Pinia](https://pinia.vuejs.org/).
+The frontend communicates with the Node.js and
+Express backend through REST API endpoints.
 
-## Project setup
+## Project Setup
 
-    npm install
+Install the required dependencies:
 
-### Before startup
-You need to either have a local backend running and or use a cloud deployed backend.
+```bash
+npm ci
+```
 
-Setup a .env file with following variables, e.g.:
+## Environment Configuration
 
-    VITE_ROOT_API=http://localhost:3000
+Create a `.env` file in the frontend directory.
+Use `.env.example` as a reference.
 
-VITE_ROOT_API is the URL for the backend API, either on localhost or in the cloud.
-### Compiles and hot-reloads for development
+```env
+VITE_ROOT_API=http://localhost:3000
+```
 
-    npm run dev
+Make sure the backend is running on port 3000
+before starting the frontend.
+
+## Run the Frontend
+
+```bash
+npm run dev
+```
+
+Open http://localhost:5173 in your web browser.
+
+## Test Accounts
+
+| Username | Password | Role |
+| --- | --- | --- |
+| admin | admin | Editor |
+| user | user | Viewer |
+
+The admin account can create, view, update,
+and delete records.
+
+The viewer account has read-only access.
+
+These accounts are intended for course
+demonstration and testing.
+
+## Main Features
+
+- User login and logout
+- Role-based access control
+- Dashboard and data visualization
+- Client management
+- Event management
+- Service management
+- Search and filter records
+- Client event registration and deregistration
+- Session restoration after page refresh
+- Protected routes
+
+## Integration Testing
+
+The following features were successfully tested
+during Sprint 3:
+
+- Frontend and backend communication
+- Admin and viewer login
+- Client, event, and service CRUD operations
+- Search functionality
+- Event registration and deregistration
+- Viewer access restrictions
+- Session restoration after page refresh
+- Protected route access after logout
+
+## Production Build
+
+```bash
+npm run build
+```
+
+The compiled frontend files are generated in
+the `dist` directory.
+
+The production build was completed successfully
+during Sprint 3 testing.
+
+## Troubleshooting
+
+If the frontend cannot connect to the backend:
+
+1. Make sure the backend is running.
+2. Check VITE_ROOT_API in the frontend .env file.
+3. Confirm that the backend is using port 3000.
+4. Restart the frontend after changing the .env file.
+
+For complete deployment instructions, database
+configuration, and known limitations, see the
+[main project README](../README.md).
