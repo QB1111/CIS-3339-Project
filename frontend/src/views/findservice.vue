@@ -15,8 +15,8 @@
         <div class="flex flex-col">
           <select
             class="rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-            v-model="searchBy">
-            <option value="Service Name">Service Name</option>
+            v-model="searchBy" aria-label="Search service by">
+            <option disabled value="">Select search type</option><option value="Service Name">Service Name</option>
             <option value="Description">Description</option>
           </select>
         </div>
@@ -25,7 +25,7 @@
           <label class="block">
             <input type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="serviceName" v-on:keyup.enter="handleSubmitForm" placeholder="Enter service name" />
+              v-model="serviceName" v-on:keyup.enter="handleSubmitForm" aria-label="Service name" placeholder="Enter service name" />
           </label>
         </div>
         <!--Input box for searching by Description-->
@@ -33,7 +33,7 @@
           <label class="block">
             <input type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="serviceDescription" v-on:keyup.enter="handleSubmitForm" placeholder="Enter service description" />
+              v-model="serviceDescription" v-on:keyup.enter="handleSubmitForm" aria-label="Service description" placeholder="Enter service description" />
           </label>
         </div>
       </div>
@@ -46,7 +46,7 @@
             Clear Search
           </button>
           <!--Search Service button-->
-          <button class="bg-red-700 text-white rounded" @click="handleSubmitForm" type="button">
+          <button class="bg-red-700 text-white rounded" @click="handleSubmitForm" :disabled="!searchBy" type="button">
             Search Service
           </button>
         </div>
@@ -59,98 +59,118 @@
         <h3 class="italic">Click table row to view service details</h3>
       </div>
       <!-- Table area -->
-      <div class="flex flex-col col-span-2">
-        <!-- R3 ADD: Loading state -->
-        <div v-if="loading" class="text-center py-10 text-gray-500">
+      <div class="flex flex-col col-span-1 md:col-span-3 min-w-0 px-4">
+        <div v-if="loading"
+          role="status"
+          aria-live="polite"
+          class="text-center py-10 text-gray-500">
           Loading services...
         </div>
-        <!-- R3 ADD: Error state, add retry button calls execute() -->
-        <div v-else-if="error" class="text-center py-10 text-red-600">
-          {{ error }}
-          <br />
-          <button @click="execute" class="mt-2 border border-red-700 px-2 py-1 rounded">
+
+        <div v-else-if="error"
+          role="alert"
+          class="text-center py-10 text-red-700">
+          <p>{{ error }}</p>
+          <button
+            type="button"
+            @click="execute()"
+            class="mt-4 border border-red-700 px-4 py-2 rounded">
             Retry
           </button>
         </div>
-        <!-- R3 ADD: Empty result -->
-        <div v-else-if="!data || data.length === 0" class="text-center py-10 text-gray-500">
-          No services / no search results found.
-        </div>
-        <table v-else class="min-w-full shadow-md rounded">
-          <thead class="bg-gray-50 text-xl">
-            <tr>
-              <th class="p-4 text-left">Service Name</th>
-              <th class="p-4 text-left">Description</th>
-              <th class="p-4 text-left">Status</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-300">
-            <tr @click="$router.push({ name: 'servicedetails', params: { id: service._id } })" v-for="service in data"
-              :key="service._id" class="cursor-pointer" :class="{ 'hoverRow': hoverId === service._id }"
-              @mouseenter="hoverId = service._id" @mouseleave="hoverId = null">
-              <td class="p-2 text-left">
-                {{ service.name }}
-              </td>
-              <td class="p-2 text-left">
-                {{ service.description }}
-              </td>
-              <td class="p-2 text-left">{{ service.status }}</td>
-            </tr>
-          </tbody>
-        </table>
+
+        <DataTable
+          v-else-if="data"
+          :columns="columns"
+          :rows="data"
+          :clickable="true"
+          :empty-message="isSearching ? 'No matching services found.' : 'No services found.'"
+          @row-click="openService"
+        />
       </div>
     </div>
   </main>
 </template>
 
 <script setup>
-// Sprint2 R3: refactor view to use shared useApi composable
-// Removed manual try/catch for api calls; loading/error/data managed by useApi
 import { ref, onMounted } from 'vue'
 import { getServices, searchServices } from '@/api/api'
 import { useApi } from '@/composables/useApi'
-// search filter reactive state
+import { useRouter } from 'vue-router'
+import DataTable from '@/components/DataTable.vue'
+
+const router = useRouter()
+
+const columns = [
+  {
+    key: 'name',
+    label: 'Service Name',
+    field: 'name'
+  },
+  {
+    key: 'description',
+    label: 'Description',
+    field: 'description',
+    render: value => value || '-'
+  },
+  {
+    key: 'status',
+    label: 'Status',
+    field: 'status',
+    render: value => value || '-'
+  }
+]
+
+function openService(service) {
+  router.push({
+    name: 'servicedetails',
+    params: { id: service._id }
+  })
+}
+
 const searchBy = ref('')
 const serviceName = ref('')
 const serviceDescription = ref('')
-const hoverId = ref(null)
+const isSearching = ref(false)
 
-// R3 useApi: extract callback to mutable variable, switch between load all / search
-let apiCallback = () => getServices()
-const { data, loading, error, execute } = useApi(() => apiCallback())
+const { data, loading, error, execute } = useApi(
+  (query = null) => query
+    ? searchServices(query)
+    : getServices()
+)
 
-// clear filters & reload all services (Clear Search button)
 function loadData() {
   searchBy.value = ''
   serviceName.value = ''
   serviceDescription.value = ''
-  apiCallback = () => getServices()
-  execute()
+  isSearching.value = false
+
+  return execute(null)
 }
 
-// trigger search (Search button / enter key)
-async function handleSubmitForm() {
+function handleSubmitForm() {
   let query
+
   if (searchBy.value === 'Service Name') {
     query = {
       searchBy: 'name',
-      name: serviceName.value
+      name: serviceName.value.trim()
     }
   } else if (searchBy.value === 'Description') {
     query = {
       searchBy: 'description',
-      description: serviceDescription.value
+      description: serviceDescription.value.trim()
     }
   } else {
     return
   }
-  // switch api function to search, reuse same loading/error/data
-  apiCallback = () => searchServices(query)
-  await execute()
+
+  isSearching.value = true
+
+  return execute(query)
 }
 
-// initial load on component mount
 onMounted(() => {
-  execute()
+  execute(null)
 })
 </script>

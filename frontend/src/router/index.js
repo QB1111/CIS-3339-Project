@@ -17,7 +17,7 @@ const routes = [
     path: '/clientform',
     name: 'clientform',
     // only authenticated users can create clients
-    meta: { requiresAuth: true, requiresRole: 'editor' },
+    meta: { requiresAuth: true, requiresEditor: true, requiresRole: 'editor' },
     component: () => import('../views/clientform.vue')
   },
   {
@@ -35,7 +35,7 @@ const routes = [
   {
     path: '/eventform',
     name: 'eventform',
-    meta: { requiresAuth: true, requiresRole: 'editor' },
+    meta: { requiresAuth: true, requiresEditor: true, requiresRole: 'editor' },
     component: () => import('../views/eventform.vue')
   },
   {
@@ -53,7 +53,7 @@ const routes = [
   {
     path: '/serviceform',
     name: 'serviceform',
-    meta: { requiresAuth: true, requiresRole: 'editor' },
+    meta: { requiresAuth: true, requiresEditor: true, requiresRole: 'editor' },
     component: () => import('../views/serviceform.vue')
   },
   {
@@ -77,15 +77,22 @@ const router = createRouter({
 // protecting the routes
 router.beforeEach((to) => {
   const store = useLoggedInUserStore()
-  if (to.meta.requiresAuth && !store.isLoggedIn) {
+
+  if (to.meta.requiresAuth && !store.restoreSession()) {
     return {
       path: '/login',
-      // save the location we were at to come back later
-      query: { redirect: to.fullPath },
+      query: { redirect: to.fullPath }
     }
   }
-  if (to.meta.requiresRole && store.role !== to.meta.requiresRole) return { path: "/" }
+
+  if (
+    (to.meta.requiresEditor || to.meta.requiresRole === 'editor') &&
+    store.role !== 'editor'
+  ) {
+    return { path: '/' }
+  }
+
+  return true
 })
 
 export default router
-

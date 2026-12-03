@@ -1,78 +1,109 @@
-// This pinia store contains state with respect to whether a user is logged in
 import { defineStore } from 'pinia'
 import { useToast } from 'vue-toastification'
-import { loginUser, logoutUser } from '../api/api' // import API calls
-import jwt_decode from 'jwt-decode'; // import JSON Web Token decoder to decode the token into the user's information
-//Notifications
+import {
+  loginUser,
+  logoutUser,
+  setAuthHeader
+} from '../api/api'
+import jwtDecode from 'jwt-decode'
+
 const toast = useToast()
 
-export const useLoggedInUserStore = defineStore({
-  id: 'loggedInUser',
-  state: () => {
-    return {
-      name: "",
-      role: "",
-      isLoggedIn: false
+export function decodeSessionToken(token) {
+  if (typeof token !== 'string') {
+    return null
+  }
+
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
+    return null
+  }
+
+  try {
+    const decoded = jwtDecode(token)
+    const header = jwtDecode(token, { header: true })
+
+    if (
+      header.alg !== 'HS256' ||
+      !Number.isFinite(decoded.exp) ||
+      decoded.exp <= Date.now() / 1000 ||
+      typeof decoded.name !== 'string' ||
+      !decoded.name.trim() ||
+      !['editor', 'viewer'].includes(decoded.role) ||
+      typeof decoded.orgId !== 'string' ||
+      !/^[a-fA-F0-9]{24}$/.test(decoded.orgId)
+    ) {
+      return null
     }
-  },
+
+    return decoded
+  } catch {
+    return null
+  }
+}
+
+export const useLoggedInUserStore = defineStore('loggedInUser', {
+  state: () => ({
+    name: '',
+    role: '',
+    orgId: '',
+    isLoggedIn: false
+  }),
 
   actions: {
+    clearSession() {
+      logoutUser()
+
+      this.$patch({
+        name: '',
+        role: '',
+        orgId: '',
+        isLoggedIn: false
+      })
+    },
+
+    restoreSession() {
+      const token = localStorage.getItem('authToken')
+      const decoded = decodeSessionToken(token)
+
+      if (!decoded) {
+        this.clearSession()
+        return false
+      }
+
+      setAuthHeader(token)
+
+      this.$patch({
+        name: decoded.name,
+        role: decoded.role,
+        orgId: decoded.orgId,
+        isLoggedIn: true
+      })
+
+      return true
+    },
+
     async login(username, password) {
       try {
-        const token = await loginUser(username, password);
-        // Get the user's name and role from the JWT token
-        const decodedToken = jwt_decode(token);
-        this.$patch({
-          isLoggedIn: true,
-          role: decodedToken.role,
-          name: decodedToken.name
-        });
-        this.$router.push("/");
-        toast.success("Login Sucessful!")
-      } catch ( error ) {
-        toast.error(error.message)
-      }
-    },
+        await loginUser(username, password)
 
-    logout() {
-      logoutUser();
-      // Reset value after user log out
-      this.$patch({
-        name: "",
-        role: "",
-        isLoggedIn: false
-      });
-      this.$router.push("/login");
-      toast.info("You have been logged out!")
-    },
-
-    // F1: Restore the user's login session from localStorage
-    restoreSession() {
-      const token = localStorage.getItem("authToken");
-      if (!token) {
-        return false;
-      }
-      try {
-        const decoded = jwt_decode(token);
-        // Check if the token is expired
-        const currentTime = Date.now() / 1000;
-        if (decoded.exp < currentTime) {
-          // Token expired: clear localStorage and reset state
-          logoutUser();
-          return false;
+        if (!this.restoreSession()) {
+          throw new Error('Invalid login session')
         }
-        // Token is valid: restore the user's session
-        this.$patch({
-          isLoggedIn: true,
-          name: decoded.name,
-          role: decoded.role
-        });
-        return true;
-      } catch(err) {
-        // If the token is invalid, clear localStorage and reset state
-        logoutUser();
-        return false;
+
+        await this.$router.replace('/')
+        toast.success('Login successful!')
+      } catch (error) {
+        this.clearSession()
+        toast.error(error.message || 'Login failed')
       }
+    },
+
+    async logout() {
+      this.clearSession()
+
+      await this.$router.replace('/login')
+
+      toast.info('You have been logged out!')
     }
   }
-});
+})

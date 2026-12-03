@@ -1,36 +1,42 @@
-// Sprint2 R3: reusable useApi composable
-// Purpose: encapsulate repeating loading / error / data state for api calls
-// Signature: const { data, loading, error, execute } = useApi(apiCallbackFn)
 import { ref } from 'vue'
 
-export function useApi(apiCallback) {
-  // reactive state
+export function useApi(apiCall) {
   const data = ref(null)
   const loading = ref(false)
   const error = ref(null)
 
-  // execute function triggers api request
-  async function execute() {
+  let requestId = 0
+  let lastArgs = []
+
+  async function execute(...args) {
+    if (args.length > 0) {
+      lastArgs = args
+    }
+
+    const currentRequest = ++requestId
+
     loading.value = true
     error.value = null
-    try {
-      // run the passed‑in api call function
-      const result = await apiCallback()
-      data.value = result
-    } catch (err) {
-      // store human‑readable error string
-      const message =
-        err?.response?.data?.message ||
-        err?.message ||
-        (typeof err === 'string' ? err : null) ||
-        'Unable to complete the request.'
+    data.value = null
 
-      error.value =
-        typeof message === 'string'
-          ? message
-          : 'Unable to complete the request.'
+    try {
+      const result = await apiCall(...lastArgs)
+
+      if (currentRequest === requestId) {
+        data.value = result
+        return result
+      }
+    } catch (err) {
+      if (currentRequest === requestId) {
+        error.value =
+          typeof err?.message === 'string' && err.message.trim()
+            ? err.message
+            : 'Unable to complete the request.'
+      }
     } finally {
-      loading.value = false
+      if (currentRequest === requestId) {
+        loading.value = false
+      }
     }
   }
 

@@ -92,6 +92,7 @@ import { useRouter } from 'vue-router'
 import useVuelidate from '@vuelidate/core'
 import { required } from '@vuelidate/validators'
 import { createService } from '../api/api'
+import { getErrorMessage } from '../utils/getErrorMessage'
 import { useToast } from 'vue-toastification'
 
 const router = useRouter()
@@ -143,17 +144,7 @@ async function handleSubmitForm() {
     await router.push('/findservice')
 
   } catch (error) {
-    const message =
-      error?.response?.data?.message ||
-      error?.message ||
-      'Unable to create service.'
-
-    toast.error(
-      typeof message === 'string'
-        ? message
-        : 'Unable to create service.'
-    )
-
+    toast.error(getErrorMessage(error))
   } finally {
     // Re-enable the button after the request finishes
     isSubmitting.value = false

@@ -1,6 +1,6 @@
 <template>
-  <div>
-    <canvas class="p-10" ref="attendanceChart"></canvas>
+  <div class="relative w-full max-w-4xl mx-auto mt-6 h-80">
+    <canvas ref="attendanceChart" role="img" aria-label="Event attendance bar chart"></canvas>
   </div>
 </template>
 
@@ -40,6 +40,7 @@ function buildConfig() {
       datasets: [
         {
           borderWidth: 1,
+          maxBarThickness: 60,
           data: props.chartData
         }
       ]
@@ -47,12 +48,16 @@ function buildConfig() {
     options: {
       scales: {
         y: {
+          beginAtZero: true,
+          suggestedMax: 2,
+          grace: '10%',
           ticks: {
-            stepSize: 1
+            stepSize: 1,
+            precision: 0
           }
         },
         x: {
-          gridLines: {
+          grid: {
             display: false
           }
         }
@@ -67,7 +72,7 @@ function buildConfig() {
         }
       },
       responsive: true,
-      maintainAspectRatio: true
+      maintainAspectRatio: false
     }
   }
 }

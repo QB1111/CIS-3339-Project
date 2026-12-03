@@ -99,6 +99,7 @@
 import { ref, onMounted } from 'vue'
 import { useLoggedInUserStore } from './store/loggedInUser'
 import { getOrgName } from './api/api'
+import { getErrorMessage } from './utils/getErrorMessage'
 import { useToast } from 'vue-toastification'
 
 const user = useLoggedInUserStore()
@@ -113,8 +114,8 @@ onMounted(async () => {
   try {
     orgName.value = await getOrgName()
   } catch (error) {
-    console.error('Failed to load org name:', error)
-    toast.error(error?.message || 'Failed to load organization name')
+
+    toast.error(getErrorMessage(error))
   }
 })
 

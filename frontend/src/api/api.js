@@ -1,369 +1,252 @@
-// This file contains all API calls to the API endpoints
-// import axios to make API calls
-import axios from "axios";
-// Create HTTP client with the base URL, and specify that the data sent in the request body is JSON
+import axios from 'axios'
+
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_ROOT_API,
+  timeout: 15000,
   headers: {
-    "Content-Type": "application/json",
-  },
-});
-// Login related API calls
-// If user logs in successfully, this login sets a header to "apiClient" called "Authorization" with the value of "Bearer <token>" This security token is used to validate API calls
-function setAuthHeader(token) {
-  apiClient.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-}
-// When user logs out, this function removes the Authorization header from apiClient
-function removeAuthHeader() {
-  delete apiClient.defaults.headers.common["Authorization"];
-}
-// parsing out error messages from API calls see https://stackoverflow.com/questions/67089014/how-to-read-error-messages-from-javascript-error-object
-function getErrorMessageFromResponseBody(string) {
-  let errorString = string;
-  try {
-    let json = JSON.parse(string);
-    if (json.errors) {
-      errorString = json.errors[0].msg;
-    }
-  } catch (parseOrAccessError) {}
-  return errorString;
-}
-// API call to log the user in
-export async function loginUser(username, password) {
-  try {
-    const response = await apiClient.post("/users/login", {
-      username,
-      password,
-    });
-    const token = response.data.token;
-    localStorage.setItem("authToken", token);
-    setAuthHeader(token);
-    return token;
-  } catch (error) {
-    if (error.response?.status === 400) {
-      let errorString = getErrorMessageFromResponseBody(
-        error.response.data.message
-      );
-      throw new Error(errorString); // API errors get thrown here
-    } else throw error;
+    'Content-Type': 'application/json'
   }
-}
-// API call to log the user out
-export function logoutUser() {
-  localStorage.removeItem("authToken");
-  removeAuthHeader();
-}
-// Org related API calls
-// API call to get org name
-export async function getOrgName() {
-  const response = await apiClient.get(`/org`);
-  return response.data;
-}
-// Events related API calls
-// API call to get all events for org
-export const getEvents = async () => {
-  try {
-    const response = await apiClient.get("/events/");
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to GET single event by ID
-export const getEventById = async (id) => {
-  try {
-    const response = await apiClient.get(`/events/id/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to GET events based on search query
-export const searchEvents = async (query) => {
-  try {
-    let params = {};
-    if (query.searchBy === "name") {
-      params.searchBy = query.searchBy;
-      params.name = query.name || "";
-    } else if (query.searchBy === "date") {
-      params.searchBy = query.searchBy;
-      params.eventDate = query.eventDate || "";
-    }
-    const response = await apiClient.get(`/events/search`, {
-      params: params,
-    });
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to GET events for which a client is signed up
-export const getClientEvents = async (id) => {
-  try {
-    const response = await apiClient.get(`/events/client/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to GET events for which a client is not signed up
-export const getNonClientEvents = async (id) => {
-  try {
-    const response = await apiClient.get(`/events/client/${id}/not-registered`);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to GET all attendees for an event
-export const getEventAttendees = async (id) => {
-  try {
-    const response = await apiClient.get(`/events/attendees/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to GET all events for a given service
-export const getEventsByServiceId = async (id) => {
-  try {
-    const response = await apiClient.get(`/events/service/${id}`);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to POST new event
-export const createEvent = async (eventData) => {
-  try {
-    const response = await apiClient.post("/events/", eventData);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to PUT update event
-export const updateEvent = async (id, eventData) => {
-  try {
-    const response = await apiClient.put(`/events/update/${id}`, eventData);
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to PUT add attendee to event
-export const registerAttendee = async (eventId, clientId) => {
-  try {
-    const response = await apiClient.put(
-      `/events/register`,
-      {},
-      {
-        params: {
-          event: eventId,
-          client: clientId,
-        },
-      }
-    );
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to PUT remove attendee from event
-export const deregisterAttendee = async (eventId, clientId) => {
-  try {
-    const response = await apiClient.put(
-      `/events/deregister`,
-      {},
-      {
-        params: {
-          event: eventId,
-          client: clientId,
-        },
-      }
-    );
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// API call to DELETE event by ID
-export const deleteEvent = async (id) => {
-  try {
-    const response = await apiClient.delete(`/events/${id}`);
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to get events for last two month for dashboard
-export const getAttendance = async () => {
-  try {
-    const response = await apiClient.get("/events/attendance");
-    return response.data;
-  } catch (error) {
-    throw error;
-  }
-};
-// Clients related API calls
-// API call to GET all clients for org
-export const getClients = async () => {
-  try {
-    const response = await apiClient.get("/clients");
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to GET single client by ID
-export const getClientById = async (id) => {
-  try {
-    const response = await apiClient.get(`/clients/id/${id}`);
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to GET entries based on search query
-export const searchClients = async (query) => {
-  try {
-    let params = {};
-    if (query.searchBy === "name") {
-      params.searchBy = query.searchBy;
-      params.firstName = query.firstName || "";
-      params.lastName = query.lastName || "";
-    } else if (query.searchBy === "number") {
-      params.searchBy = query.searchBy;
-      params.phoneNumber = query.phoneNumber || "";
-    }
-    const response = await apiClient.get("/clients/search", {
-      params: params,
-    });
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to POST new client
-export const createClient = async (newClient) => {
-  try {
-    const response = await apiClient.post("/clients", newClient);
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to PUT update client
-export const updateClient = async (id, updatedClient) => {
-  try {
-    const response = await apiClient.put(
-      `/clients/update/${id}`,
-      updatedClient
-    );
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to delete client
-export const deleteClientbyId = async (id) => {
-  try {
-    const response = await apiClient.delete(`/clients/${id}`);
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to get events for dashboard
-export const getClientsByZipCode = async () => {
-  try {
-    const response = await apiClient.get("/clients/byzip");
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API calls related to services
-// API call to get all services for org
-export const getServices = async () => {
-  try {
-    const response = await apiClient.get("/services/");
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to GET single service by ID
-export const getServiceById = async (id) => {
-  try {
-    const response = await apiClient.get(`/services/id/${id}`);
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to GET services based on search query
-export const searchServices = async (query) => {
-  try {
-    let params = {};
-    params.searchBy = query.searchBy;
-    if (query.searchBy === "name") {
-      params.name = query.name || "";
-    } else if (query.searchBy === "description") {
-      params.description = query.description;
-    }
-    const response = await apiClient.get("/services/search", {
-      params: params,
-    });
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to POST new service
-export const createService = async (newService) => {
-  try {
-    const response = await apiClient.post("/services", newService);
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to PUT update service
-export const updateService = async (id, updatedService) => {
-  try {
-    const response = await apiClient.put(
-      `/services/update/${id}`,
-      updatedService
-    );
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
-// API call to DELETE service by ID
-export const deleteService = async (id) => {
-  try {
-    const response = await apiClient.delete(`/services/${id}`);
-    return response.data;
-  } catch (error) {
-    throw new Error(typeof error.response?.data === "string" ? error.response.data : error.response?.data?.message || error.message);
-  }
-};
+})
 
-// F1: Axios response interceptor to handle 401 Unauthorized errors
+export function setAuthHeader(token) {
+  apiClient.defaults.headers.common.Authorization = `Bearer ${token}`
+}
+
+export function removeAuthHeader() {
+  delete apiClient.defaults.headers.common.Authorization
+}
+
+export function logoutUser() {
+  localStorage.removeItem('authToken')
+  removeAuthHeader()
+}
+
+function normalizeApiError(error) {
+  if (!error.response) {
+    if (error.code === 'ECONNABORTED') {
+      return 'The request timed out. Please try again.'
+    }
+
+    return 'Unable to reach the server'
+  }
+
+  const status = error.response.status
+  const body = error.response.data
+
+  if (status >= 500) {
+    return 'Server error. Please try again later.'
+  }
+
+  const message =
+    typeof body === 'string'
+      ? body
+      : body?.error || body?.message
+
+  if (
+    typeof message === 'string' &&
+    message.trim() &&
+    message.length <= 250 &&
+    !message.includes('<html') &&
+    !message.includes('[object Object]')
+  ) {
+    return message.trim()
+  }
+
+  const fallback = {
+    400: 'Invalid request',
+    401: 'Authentication required',
+    403: 'Permission denied',
+    404: 'Record not found',
+    409: 'Record already exists',
+    429: 'Too many requests. Please try again later.'
+  }
+
+  return fallback[status] || 'Unable to complete the request'
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
-    if (error?.response?.status === 401) {
-      // Dynamically import the Pinia store from the src/store directory
-      const { useLoggedInUserStore } = await import('../store/loggedInUser');
-      const store = useLoggedInUserStore();
-      store.logout();
+    const message = normalizeApiError(error)
+
+    if (error.response?.status === 401) {
+      logoutUser()
+
+      const { useLoggedInUserStore } =
+        await import('../store/loggedInUser')
+
+      const store = useLoggedInUserStore()
+
+      store.clearSession()
+
+      if (store.$router.currentRoute.value.path !== '/login') {
+        await store.$router.replace('/login')
+      }
     }
-    return Promise.reject(error);
+
+    return Promise.reject(new Error(message))
   }
-);
+)
 
-export { apiClient };
+const get = async (url, config) =>
+  (await apiClient.get(url, config)).data
 
+const post = async (url, body) =>
+  (await apiClient.post(url, body)).data
+
+const put = async (url, body, config) =>
+  (await apiClient.put(url, body, config)).data
+
+const remove = async (url) =>
+  (await apiClient.delete(url)).data
+
+// Authentication
+
+export async function loginUser(username, password) {
+  const result = await post('/users/login', {
+    username,
+    password
+  })
+
+  const token = result.token
+
+  localStorage.setItem('authToken', token)
+  setAuthHeader(token)
+
+  return token
+}
+
+// Organization
+
+export const getOrgName = () =>
+  get('/org')
+
+// Events
+
+export const getEvents = () =>
+  get('/events/')
+
+export const getEventById = (id) =>
+  get(`/events/id/${id}`)
+
+export function searchEvents(query) {
+  const params = {
+    searchBy: query.searchBy
+  }
+
+  if (query.searchBy === 'name') {
+    params.name = query.name || ''
+  } else if (query.searchBy === 'date') {
+    params.eventDate = query.eventDate || ''
+  }
+
+  return get('/events/search', { params })
+}
+
+export const getClientEvents = (id) =>
+  get(`/events/client/${id}`)
+
+export const getNonClientEvents = (id) =>
+  get(`/events/client/${id}/not-registered`)
+
+export const getEventAttendees = (id) =>
+  get(`/events/attendees/${id}`)
+
+export const getEventsByServiceId = (id) =>
+  get(`/events/service/${id}`)
+
+export const createEvent = (eventData) =>
+  post('/events/', eventData)
+
+export const updateEvent = (id, eventData) =>
+  put(`/events/update/${id}`, eventData)
+
+export const registerAttendee = (eventId, clientId) =>
+  put('/events/register', {}, {
+    params: {
+      event: eventId,
+      client: clientId
+    }
+  })
+
+export const deregisterAttendee = (eventId, clientId) =>
+  put('/events/deregister', {}, {
+    params: {
+      event: eventId,
+      client: clientId
+    }
+  })
+
+export const deleteEvent = (id) =>
+  remove(`/events/${id}`)
+
+export const getAttendance = () =>
+  get('/events/attendance')
+
+// Clients
+
+export const getClients = () =>
+  get('/clients')
+
+export const getClientById = (id) =>
+  get(`/clients/id/${id}`)
+
+export function searchClients(query) {
+  const params = {
+    searchBy: query.searchBy
+  }
+
+  if (query.searchBy === 'name') {
+    params.firstName = query.firstName || ''
+    params.lastName = query.lastName || ''
+  } else if (query.searchBy === 'number') {
+    params.phoneNumber = query.phoneNumber || ''
+  }
+
+  return get('/clients/search', { params })
+}
+
+export const createClient = (newClient) =>
+  post('/clients', newClient)
+
+export const updateClient = (id, updatedClient) =>
+  put(`/clients/update/${id}`, updatedClient)
+
+export const deleteClientbyId = (id) =>
+  remove(`/clients/${id}`)
+
+export const getClientsByZipCode = () =>
+  get('/clients/byzip')
+
+// Services
+
+export const getServices = () =>
+  get('/services/')
+
+export const getServiceById = (id) =>
+  get(`/services/id/${id}`)
+
+export function searchServices(query) {
+  const params = {
+    searchBy: query.searchBy
+  }
+
+  if (query.searchBy === 'name') {
+    params.name = query.name || ''
+  } else if (query.searchBy === 'description') {
+    params.description = query.description || ''
+  }
+
+  return get('/services/search', { params })
+}
+
+export const createService = (newService) =>
+  post('/services', newService)
+
+export const updateService = (id, updatedService) =>
+  put(`/services/update/${id}`, updatedService)
+
+export const deleteService = (id) =>
+  remove(`/services/${id}`)
+
+export { apiClient }

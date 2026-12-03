@@ -15,7 +15,7 @@
         <div class="flex flex-col">
           <select
             class="rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-            v-model="searchBy">
+            v-model="searchBy" aria-label="Search client by">
             <option value="Client Name">Client Name</option>
             <option value="Client Number">Client Number</option>
           </select>
@@ -25,7 +25,7 @@
           <label class="block">
             <input type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="firstName" v-on:keyup.enter="handleSubmitForm" placeholder="Enter first name" />
+              v-model="firstName" v-on:keyup.enter="handleSubmitForm" aria-label="Client first name" placeholder="Enter first name" />
           </label>
         </div>
         <!--Input box for searching by Client Last Name-->
@@ -33,7 +33,7 @@
           <label class="block">
             <input type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="lastName" v-on:keyup.enter="handleSubmitForm" placeholder="Enter last name" />
+              v-model="lastName" v-on:keyup.enter="handleSubmitForm" aria-label="Client last name" placeholder="Enter last name" />
           </label>
         </div>
         <!-- Displays Client Number search field -->
@@ -41,7 +41,7 @@
           <input
             class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
             type="text" v-model="phoneNumber" v-on:keyup.enter="handleSubmitForm"
-            placeholder="Enter Client Phone Number" />
+            aria-label="Client phone number" placeholder="Enter Client Phone Number" />
         </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
@@ -49,11 +49,11 @@
         <div></div>
         <!--Clear Search button-->
         <div class="mt-5 grid-cols-2">
-          <button class="mr-10 border border-red-700 bg-white text-red-700 rounded" @click="loadData" type="submit">
+          <button class="mr-10 border border-red-700 bg-white text-red-700 rounded" @click="loadData" type="button">
             Clear Search
           </button>
           <!--Search Client button-->
-          <button class="bg-red-700 text-white rounded" @click="handleSubmitForm" type="submit">
+          <button class="bg-red-700 text-white rounded" @click="handleSubmitForm" :disabled="!searchBy" type="button">
             Search Client
           </button>
         </div>
@@ -66,103 +66,122 @@
         <h3 class="italic">Click table row to view client details</h3>
       </div>
       <!-- Table area -->
-      <div class="flex flex-col col-span-2">
-        <!-- R3 ADD: Loading state -->
-        <div v-if="loading" class="text-center py-10 text-gray-500">
+      <div class="flex flex-col col-span-1 md:col-span-3 min-w-0 px-4">
+        <div v-if="loading"
+          role="status"
+          aria-live="polite"
+          class="text-center py-10 text-gray-500">
           Loading clients...
         </div>
-        <!-- R3 ADD: Error state, add retry button calls execute() -->
-        <div v-else-if="error" class="text-center py-10 text-red-600">
-          {{ error }}
-          <br />
-          <button @click="execute" class="mt-2 border border-red-700 px-2 py-1 rounded">
+
+        <div v-else-if="error"
+          role="alert"
+          class="text-center py-10 text-red-700">
+          <p>{{ error }}</p>
+          <button
+            type="button"
+            @click="execute()"
+            class="mt-4 border border-red-700 px-4 py-2 rounded">
             Retry
           </button>
         </div>
-        <!-- R3 ADD: Empty result -->
-        <div v-else-if="!data || data.length === 0" class="text-center py-10 text-gray-500">
-          No clients / no search results found.
-        </div>
-        <table v-else class="min-w-full shadow-md rounded">
-          <thead class="bg-gray-50 text-xl">
-            <tr>
-              <th class="p-4 text-left">Name</th>
-              <th class="p-4 text-left">Phone number</th>
-              <th class="p-4 text-left">City</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-300">
-            <tr @click="$router.push({ name: 'clientdetails', params: { id: client._id } })" v-for="client in data"
-              :key="client._id" class="cursor-pointer" :class="{ 'hoverRow': hoverId === client._id }"
-              @mouseenter="hoverId = client._id" @mouseleave="hoverId = null">
-              <td class="p-2 text-left">
-                {{ client.firstName + ' ' + client.lastName }}
-              </td>
-              <td class="p-2 text-left">
-                {{ client.phoneNumber.primary }}
-              </td>
-              <td class="p-2 text-left">{{ client.address.city }}</td>
-            </tr>
-          </tbody>
-        </table>
+
+
+
+        <DataTable
+          v-else-if="data"
+          :columns="columns"
+          :rows="data"
+          :clickable="true"
+          :empty-message="isSearching ? 'No matching clients found.' : 'No clients found.'"
+          @row-click="openClient"
+        />
       </div>
     </div>
   </main>
 </template>
 
 <script setup>
-// Sprint2 R3: refactor view to use shared useApi composable
-// Removed manual try/catch for api calls; loading/error/data managed by useApi
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getClients, searchClients } from '@/api/api'
 import { useApi } from '@/composables/useApi'
+import DataTable from '@/components/DataTable.vue'
+
 const router = useRouter()
-// search filter reactive state
+
 const searchBy = ref('')
 const firstName = ref('')
 const lastName = ref('')
 const phoneNumber = ref('')
-const hoverId = ref(null)
+const isSearching = ref(false)
 
-// R3 useApi: extract callback to mutable variable, switch between load all / search
-let apiCallback = () => getClients()
-const { data, loading, error, execute } = useApi(() => apiCallback())
+const columns = [
+  {
+    key: 'name',
+    label: 'Name',
+    field: row =>
+      [row.firstName, row.lastName]
+        .filter(Boolean)
+        .join(' ')
+  },
+  {
+    key: 'phone',
+    label: 'Phone number',
+    field: 'phoneNumber.primary'
+  },
+  {
+    key: 'city',
+    label: 'City',
+    field: 'address.city'
+  }
+]
 
-// clear filters & reload all clients (Clear Search button)
+const { data, loading, error, execute } = useApi(
+  (query = null) =>
+    query ? searchClients(query) : getClients()
+)
+
+function openClient(client) {
+  router.push({
+    name: 'clientdetails',
+    params: { id: client._id }
+  })
+}
+
 function loadData() {
   searchBy.value = ''
   firstName.value = ''
   lastName.value = ''
   phoneNumber.value = ''
-  apiCallback = () => getClients()
-  execute()
+  isSearching.value = false
+
+  return execute(null)
 }
 
-// trigger search (Search button / enter key)
-async function handleSubmitForm() {
+function handleSubmitForm() {
   let query
+
   if (searchBy.value === 'Client Name') {
     query = {
       searchBy: 'name',
-      firstName: firstName.value,
-      lastName: lastName.value
+      firstName: firstName.value.trim(),
+      lastName: lastName.value.trim()
     }
   } else if (searchBy.value === 'Client Number') {
     query = {
       searchBy: 'number',
-      phoneNumber: phoneNumber.value
+      phoneNumber: phoneNumber.value.trim()
     }
   } else {
     return
   }
-  // switch api function to search, reuse same loading/error/data
-  apiCallback = () => searchClients(query)
-  await execute()
+
+  isSearching.value = true
+  return execute(query)
 }
 
-// initial load on component mount
 onMounted(() => {
-  execute()
+  execute(null)
 })
 </script>
