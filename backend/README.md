@@ -43,7 +43,7 @@ Setup a .env file with the following variables: MONGO_URL, PORT, ORG_ID and JWT_
 
 ### Compiles and hot-reloads for development
 
-To start up the backend for devlopment run:
+To start up the backend for development run:
 
     npm start
 
