@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node --test tests/security.test.js",
     "start": "node app.js",
-    "db:init": "node scripts/db-init.js"
+    "db:init": "node scripts/db-init.js",
+    "test:integration": "node --test tests/registration.integration.test.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.0",
