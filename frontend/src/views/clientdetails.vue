@@ -211,7 +211,7 @@
 
       <div class="flex flex-col">
         <!--MultiSelect to add client to events-->
-        <VueMultiselect
+        <VueMultiselect v-event-selector-aria id="client-event-select"
           class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50 cursor-pointer"
           :disabled="user.role !== 'editor'" v-model="eventsSelected" :options="eventsFiltered" :custom-label="nameWithDate" :multiple="true"
           :close-on-select="true" placeholder="Select Events to be added" label="date" track-by="name" />
@@ -272,6 +272,46 @@ const isDeleting = ref(false)
 
 // was: data()
 // events that the client is not registered in - to be shown in the multiselect
+
+// Keep ARIA references synchronized with the conditional listbox.
+const selectorObservers = new WeakMap()
+
+const vEventSelectorAria = {
+  mounted(el) {
+    const sync = () => {
+      const input = el.querySelector('.multiselect__input')
+      if (!input) return
+
+      const listbox = el.querySelector('[role="listbox"]')
+
+      if (listbox && listbox.id) {
+        if (input.getAttribute('aria-controls') !== listbox.id) {
+          input.setAttribute('aria-controls', listbox.id)
+        }
+      } else {
+        input.removeAttribute('aria-controls')
+      }
+    }
+
+    const observer = new MutationObserver(sync)
+
+    observer.observe(el, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['aria-controls', 'id']
+    })
+
+    selectorObservers.set(el, observer)
+    sync()
+  },
+
+  beforeUnmount(el) {
+    selectorObservers.get(el)?.disconnect()
+    selectorObservers.delete(el)
+  }
+}
+
 const eventsFiltered = ref([])
 // events that user selects from multiselect list
 const eventsSelected = ref([])
@@ -457,6 +497,12 @@ onMounted(async () => {
 <style src="vue-multiselect/dist/vue-multiselect.css"></style>
 
 <style scoped>
+
+/* Sprint 3 multiselect accessibility */
+:deep(.multiselect__placeholder) {
+  color: #595959;
+}
+
 .remove-btn-wrapper {
   display: inline-block;
   position: relative;
