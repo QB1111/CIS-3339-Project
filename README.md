@@ -216,3 +216,226 @@ after testing. The original backend configuration was preserved.
   The script does not automatically delete duplicates.
 - Authentication failure: verify the configured seed credentials
   and initialize the intended demonstration database.
+
+<!-- SPRINT3-FINAL-START -->
+
+# Sprint 3 - Final Deployment and Testing Guide
+
+## Project Overview
+
+The Community Center Management System manages clients,
+events, services, and event registrations.
+
+Technology: MongoDB Atlas, Express.js, Vue 3 Composition API,
+Node.js, Pinia, Vue Router, Axios, Tailwind CSS, and Chart.js.
+
+## Repository
+
+https://github.com/QB1111/CIS-3339-Project
+
+Branch: sprint2/composition-api-migration
+
+## Prerequisites
+
+- Node.js 22 or later
+- npm and Git
+- MongoDB Atlas database access
+- Backend and frontend environment files
+
+## Installation
+
+Clone the repository:
+
+    git clone -b sprint2/composition-api-migration https://github.com/QB1111/CIS-3339-Project.git
+    cd CIS-3339-Project
+
+## Backend Configuration
+
+Create backend/.env using the private configuration
+provided separately for grading.
+
+Required environment variables:
+
+    MONGO_URL=<MongoDB connection string>
+    PORT=3000
+    ORG_ID=<organization ObjectId>
+    JWT_SECRET=<private signing secret>
+    CORS_ORIGIN=http://localhost:5173
+    SEED_VIEWER_USERNAME=user
+    SEED_VIEWER_PASSWORD=user
+    SEED_EDITOR_USERNAME=admin
+    SEED_EDITOR_PASSWORD=admin
+
+Run the following commands from the project root:
+
+    cd backend
+    npm ci
+    npm run db:init
+    npm start
+
+Database initialization is idempotent and creates the
+required organization, accounts, sample records,
+registrations, and indexes without deleting business records.
+
+Backend: http://localhost:3000
+
+Health check: http://localhost:3000/health
+
+## Frontend Configuration
+
+Create frontend/.env with:
+
+    VITE_ROOT_API=http://localhost:3000
+
+Open another terminal from the project root:
+
+    cd frontend
+    npm ci
+    npm run build
+    npm run serve -- --host localhost --port 5173 --strictPort
+
+Application: http://localhost:5173
+
+The final demonstration uses the production build.
+The development server is available through npm run dev.
+
+## Demo Accounts
+
+| Username | Password | Role |
+|---|---|---|
+| admin | admin | Editor |
+| user | user | Viewer |
+
+Editors can manage records and registrations.
+Viewers have read-only access to permitted records.
+
+## Main Features
+
+- JWT authentication and session restoration
+- Editor and viewer authorization
+- Organization-scoped database queries
+- Client, event, and service management
+- Registration and deregistration
+- Duplicate registration prevention
+- Dashboard charts and summary tables
+- Reusable DataTable and SearchBar components
+- Sorting and pagination
+- Loading, empty, and error states
+- Deletion confirmation dialogs
+- Responsive layout and keyboard navigation
+- Centralized API error handling
+- Database health monitoring
+- Production build and SPA route fallback
+
+## Automated Testing
+
+Frontend commands:
+
+    cd frontend
+    npm run lint -- --max-warnings 0
+    npm test
+    npm run build
+
+Backend commands:
+
+    cd backend
+    npm test
+    npm run test:integration
+
+Run each group of commands from the project root.
+
+Integration tests require MongoDB access with permission
+to create and remove an isolated temporary database.
+
+The tests use a randomly named database, a separate
+backend on port 3099, and temporary authentication tokens.
+The temporary database is removed after testing.
+
+## Recorded Test Results
+
+| Test category | Passed | Failed |
+|---|---:|---:|
+| Frontend automated tests | 23 | 0 |
+| Backend security unit tests | 12 | 0 |
+| Registration integration tests | 11 | 0 |
+| Production environment checks | 28 | 0 |
+| Manual browser functional checks | 11 | 0 |
+| Accessibility audit scenarios | 13 | 0 |
+| Total recorded checks | 98 | 0 |
+
+The integration count includes the parent test.
+These are cumulative results from different development
+stages, not a single test run.
+
+Integration tests covered registration, deregistration,
+duplicate prevention, viewer restrictions, missing records,
+organization isolation, and foreign record preservation.
+
+## Accessibility
+
+Playwright, Chromium, and axe-core were used to audit
+13 scenarios covering login, dashboard, list pages,
+creation forms, detail pages, the 404 page,
+and the mobile dashboard.
+
+Late-stage audits identified three issues:
+
+- Missing service name accessible label
+- Invalid event selector ARIA reference
+- Insufficient placeholder color contrast
+
+All three issues were corrected.
+The corresponding final audits reported zero violations
+and zero execution errors.
+
+The mobile dashboard had no horizontal overflow
+at a viewport width of 375 pixels.
+
+A complete pre-development baseline and comprehensive
+manual accessibility audit were not performed.
+These results do not establish full WCAG compliance.
+
+## Continuous Integration
+
+GitHub Actions runs frontend linting, automated tests,
+production build verification, and backend unit tests.
+
+Workflow: .github/workflows/sprint3-ci.yml
+
+The first Sprint 3 CI run passed.
+Database integration tests run separately because
+they require private database configuration.
+
+## Deployment Notes
+
+For external hosting, deploy the backend to a Node.js
+host and serve the frontend dist directory.
+
+Configure CORS_ORIGIN for the actual frontend origin
+and VITE_ROOT_API before building the frontend.
+
+Configure SPA fallback to index.html.
+
+The verified deployment is the locally served
+production build connected to MongoDB Atlas.
+Public hosting has not been verified.
+
+## Known Limitations
+
+- Demo credentials must be replaced before public use.
+- Dependency security warnings require further review.
+- Mongoose reports a strictQuery deprecation warning.
+- Automated accessibility testing is not a complete audit.
+- Cross-collection concurrency races are not fully eliminated.
+
+## Submission
+
+Source code is maintained in the existing GitHub repository.
+
+Private environment files and the presentation recording
+are submitted separately through the course submission process.
+
+Real database credentials and JWT secrets must not be
+committed to GitHub.
+
+<!-- SPRINT3-FINAL-END -->
