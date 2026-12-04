@@ -17,7 +17,7 @@
                         <div class="block">
                             <span class="text-gray-700">Service Name</span>
                             <span style="color: #ff0000">*</span>
-                            <input type="text"
+                            <input aria-label="Service Name" type="text"
                                 class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
                                 v-model="service.name" />
                             <!-- Validation error messages -->
