@@ -11,3 +11,39 @@ button {
   background-color: rgba(255, 0, 0, 0.1);
   transition: background-color 0.3s ease-in-out;
 }
+
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  #page-content .px-10 {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  #page-content .mr-20,
+  #page-content .mr-10,
+  #page-content .ml-10 {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  #page-content .text-4xl {
+    font-size: 1.75rem;
+    line-height: 2rem;
+  }
+
+  #page-content .text-3xl {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+
+  #page-content input,
+  #page-content select,
+  #page-content textarea {
+    max-width: 100%;
+  }
+}

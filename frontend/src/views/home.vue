@@ -38,28 +38,13 @@
 
         <div v-else-if="recentEvents.length">
           <div class="overflow-x-auto">
-            <table class="min-w-full shadow-md rounded">
-              <thead class="bg-gray-50 text-xl">
-                <tr>
-                  <th scope="col" class="p-4 text-left">Event Name</th>
-                  <th scope="col" class="p-4 text-left">Event Date</th>
-                  <th scope="col" class="p-4 text-left">Number of Attendees</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-300">
-                <tr
-                  v-for="event in recentEvents"
-                  :key="event._id"
-                  tabindex="0"
-                  @click="editEvent(event._id)"
-                  @keydown.enter="editEvent(event._id)"
-                  class="cursor-pointer hover:bg-gray-100 focus:outline focus:outline-2 focus:outline-red-700">
-                  <td class="p-2 text-left">{{ event.name }}</td>
-                  <td class="p-2 text-left">{{ formatDate(event.date) }}</td>
-                  <td class="p-2 text-left">{{ event.attendees?.length ?? 0 }}</td>
-                </tr>
-              </tbody>
-            </table>
+
+            <DataTable
+              :columns="attendanceColumns"
+              :rows="recentEvents"
+              clickable
+              @row-click="row => editEvent(row._id)"
+            />
           </div>
 
           <AttendanceChart
@@ -101,20 +86,11 @@
 
         <div v-else-if="zips.length">
           <div class="overflow-x-auto">
-            <table class="min-w-full shadow-md rounded">
-              <thead class="bg-gray-50 text-xl">
-                <tr>
-                  <th scope="col" class="p-4 text-left">Zip Number</th>
-                  <th scope="col" class="p-4 text-left">Client Count</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-gray-300">
-                <tr v-for="zip in zips" :key="zip._id">
-                  <td class="p-2 text-left">{{ zip._id }}</td>
-                  <td class="p-2 text-left">{{ zip.count }}</td>
-                </tr>
-              </tbody>
-            </table>
+
+            <DataTable
+              :columns="zipColumns"
+              :rows="zips"
+            />
           </div>
 
           <div class="flex justify-center mt-10">
@@ -131,6 +107,7 @@
 </template>
 
 <script setup>
+import DataTable from '../components/DataTable.vue'
 import { computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AttendanceChart from '../components/barChart.vue'
@@ -140,6 +117,17 @@ import { formatDate } from '@/utils/formatDate'
 import { useApi } from '@/composables/useApi'
 
 const router = useRouter()
+
+const attendanceColumns = [
+  { key: 'name', label: 'Event Name' },
+  { key: 'date', label: 'Event Date', render: value => formatDate(value) },
+  { key: 'attendees', label: 'Number of Attendees', field: row => row.attendees?.length ?? 0 }
+]
+
+const zipColumns = [
+  { key: '_id', label: 'Zip Number' },
+  { key: 'count', label: 'Client Count' }
+]
 
 const { data, loading, error, execute } = useApi(getAttendance)
 

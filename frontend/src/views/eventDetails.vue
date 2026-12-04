@@ -7,7 +7,7 @@
         Event Details
       </h1>
     </div>
-    <div class="px-10 py-20">
+    <div class="px-4 sm:px-10 py-8 sm:py-20">
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
         <h2 class="text-2xl font-bold">Event Details</h2>
         <!-- Event Name input field -->
@@ -15,7 +15,7 @@
           <label class="block">
             <span class="text-gray-700">Event Name</span>
             <span style="color: #ff0000">*</span>
-            <input type="text"
+            <input :readonly="user.role !== 'editor'" type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
               v-model="event.name" />
             <span v-if="v$.event.name.$error" class="text-red-500">
@@ -29,7 +29,7 @@
           <label class="block">
             <span class="text-gray-700">Date</span>
             <span style="color: #ff0000">*</span>
-            <input type="date"
+            <input :readonly="user.role !== 'editor'" type="date"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
               v-model="event.date" />
             <span v-if="v$.event.date.$error" class="text-red-500">
@@ -49,7 +49,7 @@
         <div class="flex flex-col">
           <label class="block">
             <span class="text-gray-700">Description</span>
-            <textarea
+            <textarea :readonly="user.role !== 'editor'"
               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
               rows="2" v-model="event.description"></textarea>
           </label>
@@ -67,7 +67,7 @@
                 <label class="block w-full h-full">
                   <input type="checkbox" :id="service._id" :value="service._id"
                     :checked="event.services.includes(service._id)" v-model="event.services"
-                    :disabled="service.status === 'Inactive'"
+                    :disabled="service.status === 'Inactive' || user.role !== 'editor'"
                     class="rounded border-gray-300 disabled:opacity-50 text-indigo-600 shadow-sm focus:border-indigo-300 focus:ring focus:ring-offset-0 focus:ring-indigo-200 focus:ring-opacity-50 mr-2">
                   <span class="font-medium">{{ service.name }}</span>
                 </label>
@@ -86,7 +86,7 @@
         <div class="flex flex-col">
           <label class="block">
             <span class="text-gray-700">Address Line 1</span>
-            <input type="text"
+            <input :readonly="user.role !== 'editor'" type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
               placeholder v-model="event.address.line1" />
           </label>
@@ -95,7 +95,7 @@
         <div class="flex flex-col">
           <label class="block">
             <span class="text-gray-700">Address Line 2</span>
-            <input type="text"
+            <input :readonly="user.role !== 'editor'" type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
               placeholder v-model="event.address.line2" />
           </label>
@@ -104,7 +104,7 @@
         <div class="flex flex-col">
           <label class="block">
             <span class="text-gray-700">City</span>
-            <input type="text"
+            <input :readonly="user.role !== 'editor'" type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
               placeholder v-model="event.address.city" />
           </label>
@@ -114,7 +114,7 @@
         <div class="flex flex-col">
           <label class="block">
             <span class="text-gray-700">County</span>
-            <input type="text"
+            <input :readonly="user.role !== 'editor'" type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
               placeholder v-model="event.address.county" />
           </label>
@@ -123,7 +123,7 @@
         <div class="flex flex-col">
           <label class="block">
             <span class="text-gray-700">Zip Code</span>
-            <input type="text"
+            <input :readonly="user.role !== 'editor'" type="text"
               class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
               placeholder v-model="event.address.zip" />
           </label>
@@ -134,22 +134,22 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
         <div></div>
         <!--Update Event button-->
-        <div class="flex justify-between mt-10 mr-20">
+        <div class="flex justify-between mt-10 sm:mr-20">
           <button @click="submitEventUpdate" type="submit" class="bg-green-700 disabled:opacity-50 text-white rounded"
             :disabled="user.role !== 'editor'">
             Update Event
           </button>
         </div>
         <!--Delete Event button-->
-        <div class="flex justify-between mt-10 mr-20">
-          <button @click="submitDeleteEvent" type="submit" class="bg-red-700  disabled:opacity-50 text-white rounded"
-            :disabled="user.role !== 'editor'">
+        <div class="flex justify-between mt-10 sm:mr-20">
+          <button @click="submitDeleteEvent" type="button" class="bg-red-700  disabled:opacity-50 text-white rounded"
+            :disabled="user.role !== 'editor' || isDeleting">
             Delete Event
           </button>
           <!--Go back button-->
         </div>
-        <div class="flex justify-between mt-10 mr-20">
-          <button type="reset" class="border border-red-700 bg-white text-red-700 rounded" @click=this.$router.back()>
+        <div class="flex justify-between mt-10 sm:mr-20">
+          <button type="reset" class="border border-red-700 bg-white text-red-700 rounded" @click="router.back()">
             Go back
           </button>
         </div>
@@ -164,37 +164,29 @@
           <h3 class="italic">Click table row to view client details</h3>
         </div>
         <!--Table showing the list of attendees for the selected event-->
-        <div class="flex flex-col col-span-2">
-          <table class="min-w-full shadow-md rounded">
-            <thead class="bg-gray-50 text-xl">
-              <tr>
-                <th class="p-4 text-left">Name</th>
-                <th class="p-4 text-left">City</th>
-                <th class="p-4 text-left">Phone Number</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-300">
-              <tr @click="$router.push({name: 'clientdetails', params: { id: client._id } })" 
-              v-for="client in clients" :key="client._id" class="cursor-pointer"
-                :class="{ 'hoverRow': hoverId === client._id }" @mouseenter="hoverId = client._id"
-                @mouseleave="hoverId = null">
-                <td class="p-2 text-left">
-                  {{ client.firstName + ' ' + client.lastName }}
-                </td>
-                <td class="p-2 text-left">{{ client.address.city }}</td>
-                <td class="p-2 text-left">
-                  {{ client.phoneNumber.primary }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="flex flex-col min-w-0 col-span-1 sm:col-span-2">
+
+          <DataTable
+            :columns="clientColumns"
+            :rows="clients"
+            empty-message="No attendees registered."
+            clickable
+            @row-click="row => router.push({ name: 'clientdetails', params: { id: row._id } })"
+          />
         </div>
       </div>
     </div>
+    <ConfirmationModal
+      ref="deleteModal"
+      title="Confirm Delete Event"
+      message="Are you sure you want to delete this event?"
+      confirm-label="Delete"
+    />
   </main>
 </template>
 
 <script setup>
+import DataTable from '../components/DataTable.vue'
 // Sprint 2 migration: Options API -> Composition API (<script setup>)
 // - setup() returning useVuelidate() + store -> top-level calls
 // - data() -> reactive() for event; ref() for arrays and hoverId
@@ -208,15 +200,25 @@ import { required } from '@vuelidate/validators'
 import { useLoggedInUserStore } from '../store/loggedInUser'
 import { getEventById, getEventAttendees, getServices, updateEvent, deleteEvent } from '../api/api'
 import { useToast } from 'vue-toastification'
+import ConfirmationModal from '../components/ConfirmationModal.vue'
+import { getErrorMessage } from '../utils/getErrorMessage'
 
 const route = useRoute()
 const router = useRouter()
 const user = useLoggedInUserStore()
 const toast = useToast()
+const deleteModal = ref(null)
+const isDeleting = ref(false)
 
 // was: data()
 // variable to hold clients for selected event
 const clients = ref([])
+
+const clientColumns = [
+  { key: 'name', label: 'Name', field: row => [row.firstName, row.lastName].filter(Boolean).join(' ') },
+  { key: 'city', label: 'City', field: 'address.city' },
+  { key: 'phone', label: 'Phone Number', field: 'phoneNumber.primary' }
+]
 // variable to hold services for selected event
 const services = ref([])
 // variable to hold event information
@@ -234,8 +236,6 @@ const event = reactive({
   attendees: [],
   services: []
 })
-// variable stores the ID of the row that the mouse is currently hovering over
-const hoverId = ref(null)
 
 // was: validations()
 const validDate = (value) => {
@@ -270,25 +270,57 @@ async function submitEventUpdate() {
     toast.success(response)
     router.push('/findevents')
   } catch (error) {
-    toast.error('error updating event', error)
+    toast.error(getErrorMessage(error))
   }
 }
 
 // was: methods.submitDeleteEvent()
-async function submitDeleteEvent() {
+async function submitDeleteEvent(clickEvent) {
+  if (user.role !== 'editor' || isDeleting.value || !deleteModal.value) {
+    return
+  }
+
+  if (event.attendees.length !== 0) {
+    toast.info('Event can not be deleted since it has attendees.')
+    return
+  }
+
+  const eventId = route.params.id
+
+  let ownsRequest = false
+
   try {
+    const confirmed = await deleteModal.value.confirm(clickEvent?.currentTarget)
+
+    if (!confirmed || user.role !== 'editor' || route.params.id !== eventId) {
+      return
+    }
+
     if (event.attendees.length !== 0) {
       toast.info('Event can not be deleted since it has attendees.')
       return
     }
-    const response = await deleteEvent(route.params.id)
-    toast.success(response)
-    router.push('/findevents')
+
+    if (isDeleting.value) return
+
+    ownsRequest = true
+    isDeleting.value = true
+
+    const response = await deleteEvent(eventId)
+
+    toast.success(
+      typeof response === 'string'
+        ? response
+        : response?.message || 'Event deleted successfully.'
+    )
+
+    await router.push('/findevents')
   } catch (error) {
-    toast.error(error)
+    toast.error(getErrorMessage(error))
+  } finally {
+    if (ownsRequest) isDeleting.value = false
   }
 }
-
 // was: mounted()
 onMounted(async () => {
   // when component is mounted, data is loaded
@@ -306,7 +338,7 @@ onMounted(async () => {
     clients.value = clientsResponse
     services.value = servicesResponse
   } catch (error) {
-    toast.error('error loading data', error)
+    toast.error(getErrorMessage(error))
   }
 })
 </script>

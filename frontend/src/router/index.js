@@ -68,6 +68,12 @@ const routes = [
     meta: { requiresAuth: true },
     component: () => import('../views/servicedetails.vue')
   }
+,
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'notfound',
+    component: () => import('../views/NotFound.vue')
+  }
 ]
 const router = createRouter({
   history: createWebHistory(),

@@ -1,6 +1,6 @@
 <template>
-  <div class="w-1/2">
-    <canvas class="p-10" ref="zipChart"></canvas>
+  <div class="w-full max-w-md mx-auto">
+    <canvas ref="zipChart" role="img" aria-label="Clients by zip code doughnut chart"></canvas>
   </div>
 </template>
 

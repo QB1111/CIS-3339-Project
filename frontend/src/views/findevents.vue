@@ -7,51 +7,13 @@
         Find Event
       </h1>
     </div>
-    <div class="px-10 pt-20">
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
-        <!--Search Event By selection-->
-        <h2 class="text-2xl font-bold">Search Event By</h2>
-        <!-- Displays Event Name search field -->
-        <div class="flex flex-col">
-          <select
-            class="rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-            v-model="searchBy" aria-label="Search event by">
-            <option value="Event Name">Event Name</option>
-            <option value="Event Date">Event Date</option>
-          </select>
-        </div>
-        <!--Input box for searching by Event Name-->
-        <div class="flex flex-col" v-if="searchBy === 'Event Name'">
-          <label class="block">
-            <input type="text"
-              class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="eventName" v-on:keyup.enter="handleSubmitForm" aria-label="Event name" placeholder="Enter event name" />
-          </label>
-        </div>
-        <!--Input box for searching by Event Date-->
-        <div class="flex flex-col" v-if="searchBy === 'Event Date'">
-          <label class="block">
-            <input type="date"
-              class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="eventDate" aria-label="Event date" v-on:keyup.enter="handleSubmitForm" />
-          </label>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
-        <div></div>
-        <div></div>
-        <!--Clear Search button-->
-        <div class="mt-5 grid-cols-2">
-          <button class="mr-10 border border-red-700 bg-white text-red-700 rounded" @click="loadData" type="button">
-            Clear Search
-          </button>
-          <!--Search Event button-->
-          <button class="bg-red-700 text-white rounded" @click="handleSubmitForm" :disabled="!searchBy || (searchBy === 'Event Date' && !eventDate)" type="button">
-            Search Event
-          </button>
-        </div>
-      </div>
-    </div>
+    <SearchBar
+      title="Search Event By"
+      button-label="Search Event"
+      :options="searchOptions"
+      @search="handleSubmitForm"
+      @clear="loadData"
+    />
     <hr class="mt-10 mb-10" />
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
       <div class="ml-10">
@@ -98,6 +60,7 @@ import { getEvents, searchEvents } from '@/api/api'
 import { useApi } from '@/composables/useApi'
 import { useRouter } from 'vue-router'
 import DataTable from '@/components/DataTable.vue'
+import SearchBar from '@/components/SearchBar.vue'
 
 const router = useRouter()
 
@@ -128,9 +91,31 @@ function openEvent(event) {
   })
 }
 
-const searchBy = ref('')
-const eventName = ref('')
-const eventDate = ref('')
+const searchOptions = [
+  {
+    value: 'name',
+    label: 'Event Name',
+    fields: [
+      {
+        key: 'name',
+        label: 'Event Name',
+        placeholder: 'Enter event name'
+      }
+    ]
+  },
+  {
+    value: 'date',
+    label: 'Event Date',
+    fields: [
+      {
+        key: 'eventDate',
+        label: 'Event Date',
+        type: 'date',
+        required: true
+      }
+    ]
+  }
+]
 const isSearching = ref(false)
 
 const { data, loading, error, execute } = useApi(
@@ -140,40 +125,14 @@ const { data, loading, error, execute } = useApi(
 )
 
 function loadData() {
-  searchBy.value = ''
-  eventName.value = ''
-  eventDate.value = ''
   isSearching.value = false
-
   return execute(null)
 }
 
-function handleSubmitForm() {
-  let query
-
-  if (searchBy.value === 'Event Name') {
-    query = {
-      searchBy: 'name',
-      name: eventName.value.trim()
-    }
-  } else if (searchBy.value === 'Event Date') {
-    if (!eventDate.value) {
-      return
-    }
-
-    query = {
-      searchBy: 'date',
-      eventDate: eventDate.value
-    }
-  } else {
-    return
-  }
-
+function handleSubmitForm(query) {
   isSearching.value = true
-
   return execute(query)
 }
-
 onMounted(() => {
   execute(null)
 })

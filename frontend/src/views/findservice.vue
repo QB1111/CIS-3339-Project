@@ -7,51 +7,13 @@
         Find Service
       </h1>
     </div>
-    <div class="px-10 pt-20">
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
-        <!--Search Service By selection-->
-        <h2 class="text-2xl font-bold">Search Service By</h2>
-        <!-- Displays Service Name search field -->
-        <div class="flex flex-col">
-          <select
-            class="rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-            v-model="searchBy" aria-label="Search service by">
-            <option disabled value="">Select search type</option><option value="Service Name">Service Name</option>
-            <option value="Description">Description</option>
-          </select>
-        </div>
-        <!--Input box for searching by Service Name-->
-        <div class="flex flex-col" v-if="searchBy === 'Service Name'">
-          <label class="block">
-            <input type="text"
-              class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="serviceName" v-on:keyup.enter="handleSubmitForm" aria-label="Service name" placeholder="Enter service name" />
-          </label>
-        </div>
-        <!--Input box for searching by Description-->
-        <div class="flex flex-col" v-if="searchBy === 'Description'">
-          <label class="block">
-            <input type="text"
-              class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50"
-              v-model="serviceDescription" v-on:keyup.enter="handleSubmitForm" aria-label="Service description" placeholder="Enter service description" />
-          </label>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
-        <div></div>
-        <div></div>
-        <!--Clear Search button-->
-        <div class="mt-5 grid-cols-2">
-          <button class="mr-10 border border-red-700 bg-white text-red-700 rounded" @click="loadData" type="button">
-            Clear Search
-          </button>
-          <!--Search Service button-->
-          <button class="bg-red-700 text-white rounded" @click="handleSubmitForm" :disabled="!searchBy" type="button">
-            Search Service
-          </button>
-        </div>
-      </div>
-    </div>
+    <SearchBar
+      title="Search Service By"
+      button-label="Search Service"
+      :options="searchOptions"
+      @search="handleSubmitForm"
+      @clear="loadData"
+    />
     <hr class="mt-10 mb-10" />
     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-10">
       <div class="ml-10">
@@ -98,6 +60,7 @@ import { getServices, searchServices } from '@/api/api'
 import { useApi } from '@/composables/useApi'
 import { useRouter } from 'vue-router'
 import DataTable from '@/components/DataTable.vue'
+import SearchBar from '@/components/SearchBar.vue'
 
 const router = useRouter()
 
@@ -128,9 +91,30 @@ function openService(service) {
   })
 }
 
-const searchBy = ref('')
-const serviceName = ref('')
-const serviceDescription = ref('')
+const searchOptions = [
+  {
+    value: 'name',
+    label: 'Service Name',
+    fields: [
+      {
+        key: 'name',
+        label: 'Service Name',
+        placeholder: 'Enter service name'
+      }
+    ]
+  },
+  {
+    value: 'description',
+    label: 'Description',
+    fields: [
+      {
+        key: 'description',
+        label: 'Service Description',
+        placeholder: 'Enter service description'
+      }
+    ]
+  }
+]
 const isSearching = ref(false)
 
 const { data, loading, error, execute } = useApi(
@@ -140,36 +124,14 @@ const { data, loading, error, execute } = useApi(
 )
 
 function loadData() {
-  searchBy.value = ''
-  serviceName.value = ''
-  serviceDescription.value = ''
   isSearching.value = false
-
   return execute(null)
 }
 
-function handleSubmitForm() {
-  let query
-
-  if (searchBy.value === 'Service Name') {
-    query = {
-      searchBy: 'name',
-      name: serviceName.value.trim()
-    }
-  } else if (searchBy.value === 'Description') {
-    query = {
-      searchBy: 'description',
-      description: serviceDescription.value.trim()
-    }
-  } else {
-    return
-  }
-
+function handleSubmitForm(query) {
   isSearching.value = true
-
   return execute(query)
 }
-
 onMounted(() => {
   execute(null)
 })
