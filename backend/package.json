@@ -4,7 +4,7 @@
   "description": "Dataplatform backend API",
   "main": "app.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test tests/security.test.js",
     "start": "node app.js",
     "db:init": "node scripts/db-init.js"
   },

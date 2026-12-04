@@ -186,7 +186,6 @@ const event = reactive({
   attendees: []
 })
 const activeServices = ref([])
-const openDescriptions = ref([])
 
 // was: validations() { ... }
 const validDate = (value) => {

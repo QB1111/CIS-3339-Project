@@ -58,7 +58,7 @@
 <script setup>
 import { ref, nextTick, onBeforeUnmount } from 'vue'
 
-const props = defineProps({
+defineProps({
   title: {
     type: String,
     default: 'Confirm Delete'
